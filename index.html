@@ -1622,6 +1622,9 @@ function toggleGridExpand(phaseId, event) {
   }
 }
 
+// Store last AI responses for pinning
+const _lastAiResponses = {};
+
 async function getGridInsight(phaseId) {
   const phase = getActivePhases().find(p => p.id === phaseId);
   const btn = document.getElementById('gridInsBtn-' + phaseId);
@@ -1642,8 +1645,10 @@ For the "${phase.name}" phase (${phase.time}, ${phase.context}):
 Provide 3 key insights for this specific tournament stage + phase combination. Focus on what YouTube TV can uniquely solve. Be specific, actionable, and strategic. Format with markdown.`;
     const response = await callGemini(prompt);
     const html = marked.parse(response);
+    const key = 'insight-' + phaseId;
+    _lastAiResponses[key] = { title: phase.name + ' Insight (' + stageCtx.name + ')', html };
     area.innerHTML = `<div class="gemini-response mt-2">${html}</div>
-      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinResponse('${phase.name} Insight (${stageCtx.name})', \`${html.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin</button>`;
+      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinLastAi('${key}')">📌 Pin</button>`;
   } catch(e) { area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`; }
   btn.innerHTML = '✨ Get Insight'; btn.disabled = false;
 }
@@ -1672,10 +1677,17 @@ Generate a specific, concrete YouTube TV tactic that addresses these pain points
 Be bold and specific. Markdown format.`;
     const response = await callGemini(prompt);
     const html = marked.parse(response);
+    const key = 'tactic-' + phaseId;
+    _lastAiResponses[key] = { title: phase.name + ' Tactic (' + stageCtx.name + ')', html };
     area.innerHTML = `<div class="gemini-response mt-2">${html}</div>
-      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinResponse('${phase.name} Tactic (${stageCtx.name})', \`${html.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin</button>`;
+      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinLastAi('${key}')">📌 Pin</button>`;
   } catch(e) { area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`; }
   btn.innerHTML = '🎯 YTTV Tactic'; btn.disabled = false;
+}
+
+function pinLastAi(key) {
+  const data = _lastAiResponses[key];
+  if (data) pinResponse(data.title, data.html);
 }
 
 // ==================== PERSONA RANDOMIZER ====================
@@ -2460,8 +2472,10 @@ Provide a helpful, strategic, and specific answer. Use markdown formatting. Be c
     const response = await callGemini(prompt);
     const renderedHtml = marked.parse(response);
     const shortTitle = msg.length > 40 ? msg.substring(0, 40) + '...' : msg;
+    const chatKey = 'chat-' + Date.now();
+    _lastAiResponses[chatKey] = { title: 'Chat: ' + shortTitle, html: renderedHtml };
     area.innerHTML = `<div class="gemini-response" style="background:transparent; border:none; padding:0;">${renderedHtml}</div>
-      <button class="pin-btn mt-2" onclick="pinResponse('Chat: ${shortTitle.replace(/'/g, "\\'")}', \`${renderedHtml.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin this response</button>`;
+      <button class="pin-btn mt-2" onclick="pinLastAi('${chatKey}')">📌 Pin this response</button>`;
     state.chatHistory.push({ q: msg, a: response });
     saveState();
   } catch(e) {
