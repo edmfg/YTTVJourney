@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YouTube TV World Cup Journey-ifyer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
+<meta name="robots" content="noindex">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --yt-red: #FF0000;
+  --yt-dark: #0F0F0F;
+  --yt-card: #1A1A2E;
+  --yt-surface: #16213E;
+  --yt-blue: #065FD4;
+  --phase-before: #F59E0B;
+  --phase-during: #3B82F6;
+  --phase-after: #8B5CF6;
+  --phase-always: #10B981;
+  --glass: rgba(255,255,255,0.06);
+  --glass-border: rgba(255,255,255,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--yt-dark);
+  color: #E5E7EB;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+h1,h2,h3,h4,h5 { font-family: 'Space Grotesk', sans-serif; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+/* Tab bar */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  background: rgba(15,15,15,0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 8px 12px;
+  overflow-x: auto;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.tab-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Space Grotesk', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9CA3AF;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: #fff; background: var(--glass); }
+.tab-btn.active {
+  background: var(--yt-red);
+  color: #fff;
+  border-color: var(--yt-red);
+}
+
+/* Glass card */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+.glass-sm {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+/* Timeline */
+.timeline-track {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  padding: 20px 16px;
+  scroll-behavior: smooth;
+}
+.timeline-phase {
+  flex: 0 0 auto;
+  min-width: 160px;
+  text-align: center;
+  cursor: pointer;
+  padding: 12px 20px;
+  border-radius: 12px;
+  transition: all 0.25s;
+  position: relative;
+  border: 2px solid transparent;
+}
+.timeline-phase:hover { transform: translateY(-2px); }
+.timeline-phase.active { border-color: #fff; transform: translateY(-4px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.timeline-connector {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4B5563;
+  font-size: 20px;
+}
+
+/* Phase colors */
+.phase-morning { background: linear-gradient(135deg, #92400E, #B45309); }
+.phase-midday { background: linear-gradient(135deg, #1E40AF, #2563EB); }
+.phase-during { background: linear-gradient(135deg, #7C2D12, #DC2626); }
+.phase-postgame { background: linear-gradient(135deg, #5B21B6, #7C3AED); }
+.phase-latenight { background: linear-gradient(135deg, #1F2937, #374151); }
+.phase-nonmatch { background: linear-gradient(135deg, #065F46, #059669); }
+
+/* Detail panel */
+.detail-panel {
+  min-height: 300px;
+  transition: all 0.3s;
+}
+
+/* Draggable */
+.sortable-ghost { opacity: 0.4; }
+.sortable-chosen { box-shadow: 0 0 0 2px var(--yt-red); }
+.drag-handle { cursor: grab; opacity: 0.5; }
+.drag-handle:hover { opacity: 1; }
+
+/* Annotation */
+.annotation-dot {
+  width: 8px; height: 8px;
+  background: var(--yt-red);
+  border-radius: 50%;
+  position: absolute;
+  top: 6px; right: 6px;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.7; }
+}
+
+/* Chat bar */
+.chat-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(135deg, #1A0A2E, #0D1B3E);
+  backdrop-filter: blur(20px);
+  border-top: 2px solid #7C3AED;
+  padding: 12px 16px;
+  z-index: 200;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  box-shadow: 0 -4px 24px rgba(124,58,237,0.3);
+}
+.chat-input {
+  flex: 1;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #fff;
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+}
+.chat-input:focus { border-color: var(--yt-red); }
+.chat-send {
+  background: var(--yt-red);
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  white-space: nowrap;
+}
+.chat-send:hover { background: #CC0000; }
+.chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Gemini response */
+.gemini-response {
+  background: linear-gradient(135deg, rgba(6,95,212,0.15), rgba(139,92,246,0.15));
+  border: 1px solid rgba(6,95,212,0.3);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.gemini-response h1,.gemini-response h2,.gemini-response h3 { color: #93C5FD; margin: 12px 0 6px; }
+.gemini-response ul,.gemini-response ol { padding-left: 20px; }
+.gemini-response li { margin: 4px 0; }
+.gemini-response strong { color: #FDE68A; }
+.gemini-response code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+
+/* Tooltip */
+.tooltip {
+  position: absolute;
+  background: #1F2937;
+  color: #E5E7EB;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  max-width: 240px;
+  z-index: 300;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  border: 1px solid var(--glass-border);
+}
+
+/* Chip / tag */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(255,255,255,0.08);
+  color: #D1D5DB;
+}
+
+/* Presentation mode */
+.present-mode .tab-bar,
+.present-mode .chat-bar { display: none; }
+.present-mode .main-content { padding-bottom: 0; }
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Barrier card */
+.barrier-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+.barrier-card:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-1px); }
+
+/* Opp card */
+.opp-card {
+  background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(6,95,212,0.1));
+  border: 1px solid rgba(16,185,129,0.2);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+/* Present slide */
+.slide { display: none; }
+.slide.active-slide { display: block; }
+.slide-counter {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: rgba(0,0,0,0.8);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 300;
+}
+
+.main-content { padding-bottom: 70px; }
+
+/* Grid view */
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  padding: 16px;
+}
+.grid-card {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 16px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.grid-card:hover { border-color: rgba(255,255,255,0.25); transform: translateY(-2px); }
+.grid-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  color: #9CA3AF;
+}
+.grid-item {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.grid-item:last-child { border-bottom: none; }
+.view-toggle {
+  display: inline-flex;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+}
+.view-toggle-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: #9CA3AF;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: all 0.2s;
+}
+.view-toggle-btn.active {
+  background: var(--yt-red);
+  color: #fff;
+}
+
+/* App header */
+.app-header {
+  text-align: center;
+  padding: 20px 16px 8px;
+  background: linear-gradient(180deg, rgba(255,0,0,0.08) 0%, transparent 100%);
+}
+.app-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #FF0000, #FF6B6B, #FFD93D);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.app-subtitle {
+  font-size: 13px;
+  color: #6B7280;
+  margin-top: 2px;
+}
+
+/* Stage selector */
+.stage-selector {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.stage-pill {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Space Grotesk', sans-serif;
+  cursor: pointer;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: #9CA3AF;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.stage-pill:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
+.stage-pill.active {
+  background: linear-gradient(135deg, #DC2626, #B91C1C);
+  color: #fff;
+  border-color: #DC2626;
+  box-shadow: 0 2px 12px rgba(220,38,38,0.3);
+}
+.stage-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+  background: rgba(255,255,255,0.1);
+  color: #9CA3AF;
+  vertical-align: middle;
+}
+
+/* Comms Strategy */
+.comms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255,0,0,0.3);
+  background: rgba(255,0,0,0.08);
+  color: #FCA5A5;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: all 0.2s;
+}
+.comms-btn:hover { background: rgba(255,0,0,0.18); border-color: rgba(255,0,0,0.5); color: #fff; }
+.comms-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 600;
+  padding: 20px;
+  cursor: pointer;
+}
+.comms-overlay img {
+  max-width: 95vw;
+  max-height: 90vh;
+  border-radius: 12px;
+  box-shadow: 0 16px 64px rgba(0,0,0,0.6);
+}
+
+/* Light mode */
+body.light-mode {
+  background: #F5F5F5;
+  color: #1F2937;
+}
+body.light-mode .tab-bar { background: rgba(255,255,255,0.95); border-bottom-color: #E5E7EB; }
+body.light-mode .tab-btn { color: #6B7280; }
+body.light-mode .tab-btn:hover { color: #111; background: rgba(0,0,0,0.05); }
+body.light-mode .tab-btn.active { background: var(--yt-red); color: #fff; }
+body.light-mode .glass, body.light-mode .glass-sm, body.light-mode .grid-card, body.light-mode .barrier-card {
+  background: rgba(255,255,255,0.85);
+  border-color: #E5E7EB;
+  backdrop-filter: none;
+}
+body.light-mode .opp-card { background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(6,95,212,0.08)); border-color: #D1FAE5; }
+body.light-mode .chip { background: rgba(0,0,0,0.06); color: #374151; }
+body.light-mode .chat-bar { background: rgba(255,255,255,0.97); border-top-color: #E5E7EB; box-shadow: 0 -4px 24px rgba(124,58,237,0.1); }
+body.light-mode .chat-input { background: rgba(0,0,0,0.04); border-color: #D1D5DB; color: #111; }
+body.light-mode .timeline-phase { color: #fff; }
+body.light-mode .app-header { background: linear-gradient(180deg, rgba(255,0,0,0.05) 0%, transparent 100%); }
+body.light-mode .gemini-response { background: linear-gradient(135deg, rgba(6,95,212,0.08), rgba(139,92,246,0.08)); border-color: rgba(6,95,212,0.15); color: #1F2937; }
+body.light-mode .gemini-response strong { color: #92400E; }
+body.light-mode .gemini-response h1, body.light-mode .gemini-response h2, body.light-mode .gemini-response h3 { color: #1E40AF; }
+body.light-mode .stage-pill { background: rgba(0,0,0,0.04); border-color: #D1D5DB; color: #6B7280; }
+body.light-mode .stage-pill.active { background: linear-gradient(135deg, #DC2626, #B91C1C); color: #fff; border-color: #DC2626; }
+body.light-mode .modal-box { background: #fff; border-color: #E5E7EB; }
+body.light-mode ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); }
+body.light-mode .text-white { color: #111 !important; }
+body.light-mode .text-gray-300, body.light-mode .text-gray-400 { color: #4B5563 !important; }
+body.light-mode .text-gray-500, body.light-mode .text-gray-600 { color: #6B7280 !important; }
+body.light-mode .text-red-300 { color: #DC2626 !important; }
+body.light-mode .text-emerald-200, body.light-mode .text-emerald-300 { color: #047857 !important; }
+body.light-mode .text-blue-300 { color: #1D4ED8 !important; }
+body.light-mode .text-purple-300 { color: #7C3AED !important; }
+body.light-mode .text-sky-300 { color: #0284C7 !important; }
+body.light-mode .text-amber-400 { color: #B45309 !important; }
+body.light-mode .comms-btn { background: rgba(255,0,0,0.06); border-color: rgba(255,0,0,0.2); color: #DC2626; }
+
+/* Theme toggle button */
+.theme-toggle {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 150;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: #9CA3AF;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  backdrop-filter: blur(12px);
+}
+.theme-toggle:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+body.light-mode .theme-toggle { background: rgba(0,0,0,0.06); border-color: #D1D5DB; color: #374151; }
+body.light-mode .theme-toggle:hover { color: #111; }
+
+/* Custom criteria modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: 20px;
+}
+.modal-box {
+  background: #1A1A2E;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<!-- Theme Toggle -->
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+
+<!-- App Header -->
+<div class="app-header">
+  <div class="app-title">📺 YouTube TV World Cup Journey-ifyer</div>
+  <div class="app-subtitle">Interactive consumer journey tool for World Cup 2026 strategy</div>
+</div>
+
+<!-- Tab Bar -->
+<nav class="tab-bar" id="tabBar">
+  <button class="tab-btn active" data-tab="journey">⚽ Journey</button>
+  <button class="tab-btn" data-tab="barriers">🚧 Barriers</button>
+  <button class="tab-btn" data-tab="opportunities">🎯 Opportunities</button>
+  <button class="tab-btn" data-tab="scenarios">👤 Scenarios</button>
+  <button class="tab-btn" data-tab="media">📡 Media Strategy</button>
+  <button class="tab-btn" data-tab="present">🎬 Present</button>
+</nav>
+
+<!-- Main Content -->
+<div class="main-content" id="mainContent">
+
+<!-- ==================== JOURNEY TAB ==================== -->
+<div id="tab-journey" class="tab-content">
+  <!-- Persona Banner -->
+  <div class="glass mx-4 mt-4 mb-2" id="personaBanner" style="background: linear-gradient(135deg, rgba(255,0,0,0.12), rgba(6,95,212,0.12));">
+    <!-- rendered by JS -->
+  </div>
+
+  <!-- Tournament Stage Selector -->
+  <div class="mx-4 mt-2 mb-1">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-xs text-gray-500 font-semibold uppercase tracking-wide">🏟️ Tournament Stage</span>
+      <span class="text-xs text-gray-600" id="stageInfo"></span>
+    </div>
+    <div class="stage-selector" id="stageSelector"></div>
+  </div>
+
+  <!-- View Toggle -->
+  <div class="flex items-center justify-between mx-4 mt-2 mb-1">
+    <span class="text-xs text-gray-500 font-semibold uppercase tracking-wide">Journey View</span>
+    <div class="view-toggle">
+      <button class="view-toggle-btn active" data-view="timeline" onclick="setJourneyView('timeline')">📊 Timeline</button>
+      <button class="view-toggle-btn" data-view="grid" onclick="setJourneyView('grid')">🔲 Grid</button>
+    </div>
+  </div>
+
+  <!-- Timeline View -->
+  <div id="timelineView">
+    <div class="timeline-track" id="timelineTrack"></div>
+    <div class="detail-panel mx-4 mb-4" id="journeyDetail">
+      <p class="text-gray-500 text-center py-12">👆 Select a phase above to explore the journey</p>
+    </div>
+  </div>
+
+  <!-- Grid View -->
+  <div id="gridView" style="display:none;">
+    <div class="journey-grid" id="journeyGrid"></div>
+  </div>
+
+  <!-- Custom Criteria -->
+  <div class="mx-4 mb-4">
+    <button onclick="openCriteriaModal()" class="glass-sm w-full text-left hover:border-red-500 transition-colors" style="cursor:pointer;">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">🔧</span>
+        <div>
+          <h4 class="text-white font-semibold text-sm">Custom Criteria Journey</h4>
+          <p class="text-gray-500 text-xs">Generate a modified journey with custom parameters via Gemini</p>
+        </div>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== BARRIERS TAB ==================== -->
+<div id="tab-barriers" class="tab-content" style="display:none;">
+  <div class="p-4 space-y-4" id="barriersContent"></div>
+</div>
+
+<!-- ==================== OPPORTUNITIES TAB ==================== -->
+<div id="tab-opportunities" class="tab-content" style="display:none;">
+  <div class="p-4 space-y-4" id="opportunitiesContent"></div>
+</div>
+
+<!-- ==================== SCENARIOS TAB ==================== -->
+<div id="tab-scenarios" class="tab-content" style="display:none;">
+  <div class="p-4 space-y-4" id="scenariosContent"></div>
+</div>
+
+<!-- ==================== MEDIA STRATEGY TAB ==================== -->
+<div id="tab-media" class="tab-content" style="display:none;">
+  <div class="p-4 space-y-4" id="mediaContent"></div>
+</div>
+
+<!-- ==================== PRESENT TAB ==================== -->
+<div id="tab-present" class="tab-content" style="display:none;">
+  <div class="p-4" id="presentContent"></div>
+</div>
+</div>
+
+<!-- Chat Bar -->
+<div class="chat-bar" id="chatBar">
+  <input class="chat-input" id="chatInput" placeholder="Ask Gemini about this journey..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}">
+  <button class="chat-send" id="chatSendBtn" onclick="sendChat()">Ask ✨</button>
+</div>
+
+<!-- Criteria Modal -->
+<div class="modal-overlay" id="criteriaModal" style="display:none;" onclick="if(event.target===this)closeCriteriaModal()">
+  <div class="modal-box">
+    <h3 class="text-white text-lg font-bold mb-3">🔧 Custom Criteria Journey</h3>
+    <p class="text-gray-400 text-sm mb-4">Describe the audience or scenario changes and Gemini will generate a modified journey. Only meaningfully different elements will change.</p>
+    <textarea id="criteriaInput" rows="4" class="w-full bg-black/30 border border-white/10 rounded-10 p-3 text-white text-sm outline-none focus:border-red-500 mb-3" style="border-radius:10px;" placeholder="e.g., 'Change persona to a 55+ retiree who loves soccer but struggles with technology' or 'Assume the user already has YouTube TV but is considering canceling'"></textarea>
+    <div class="flex gap-2 justify-end">
+      <button onclick="closeCriteriaModal()" class="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Cancel</button>
+      <button onclick="generateCustomJourney()" id="criteriaGenBtn" class="px-4 py-2 rounded-lg text-sm bg-red-600 text-white font-semibold hover:bg-red-700 transition">Generate ✨</button>
+    </div>
+    <div id="criteriaResult" class="mt-3"></div>
+  </div>
+</div>
+
+<!-- Comms Strategy Overlay -->
+<div class="comms-overlay" id="commsOverlay" style="display:none;" onclick="this.style.display='none'">
+  <img src="comms-strategy.png" alt="Comm Strategy Framework">
+</div>
+
+<!-- Chat Response Overlay -->
+<div id="chatOverlay" style="display:none; position:fixed; bottom:60px; left:12px; right:12px; max-height:50vh; overflow-y:auto; z-index:199; background:rgba(15,15,15,0.97); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); border-radius:16px 16px 0 0; padding:16px;">
+  <div class="flex justify-between items-center mb-2">
+    <span class="text-sm font-semibold text-gray-400">✨ Gemini</span>
+    <button onclick="document.getElementById('chatOverlay').style.display='none'" class="text-gray-500 hover:text-white text-lg">&times;</button>
+  </div>
+  <div id="chatResponseArea"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const JOURNEY_DATA = {
+  phases: [
+    {
+      id: 'morning',
+      name: '🌅 Morning',
+      time: '7–9 AM',
+      label: 'Before Match',
+      cssClass: 'phase-morning',
+      color: '#F59E0B',
+      behavior: [
+        'Checks scores from overnight matches while still in bed — opens ESPN or Google scores widget before getting up',
+        'Listens to sports/news podcasts during commute (e.g., ESPN FC, Men in Blazers) to get caught up on yesterday\'s results',
+        'Scrolls TikTok/IG Reels and sees viral highlight clips — often the first exposure to goals scored overnight',
+        'Scans push notifications stacking up from sports apps — tries to piece together what happened while sleeping',
+        'Briefly checks group chat to see if friends are talking about last night\'s match or planning to watch today\'s game'
+      ],
+      channels: ['Spotify / Apple Podcasts', 'TikTok / Instagram Reels', 'ESPN / Bleacher Report apps', 'Push notifications', 'iMessage / WhatsApp group chats'],
+      painPoints: [
+        '"Wait, who\'s playing today?" — with 48 group stage teams and overlapping schedules, it\'s nearly impossible to keep track without dedicated effort',
+        'Hard to track schedule across time zones — games in Mexico, USA, and Canada mean kickoffs range from 10am to 10pm ET on any given day',
+        'Missed a big moment overnight → sees spoiler immediately on social feeds before they can watch the replay, ruining the experience',
+        'No single source of truth for "what matters today" — has to cross-reference ESPN, FOX app, Google, and group chats just to plan viewing',
+        'Podcast/recap content is fragmented — different shows cover different matches, hard to get a comprehensive morning briefing in one place'
+      ],
+      rituals: ['Wears lucky jersey if their team plays later', 'Avoids spoilers if planning to watch replay'],
+      emotionalState: 'FOMO, catching up',
+      context: 'Commute / School drop-off'
+    },
+    {
+      id: 'midday',
+      name: '☀️ Midday',
+      time: '12–2 PM',
+      label: 'Before Match',
+      cssClass: 'phase-midday',
+      color: '#3B82F6',
+      behavior: [
+        'Checks score discreetly during meetings — phone face-down on table, quick glance when it buzzes with a goal alert',
+        'Group chat buzzing nonstop (friends, family, coworkers) — reactions, memes, live commentary flowing in real time',
+        'Opens sketchy free streams or unofficial links when desperate to catch a crucial match live at their desk',
+        'Google searches "USA score" or "World Cup live" multiple times per hour to stay updated without leaving work apps',
+        'Monitors Twitter/X timeline between tasks — uses it as a real-time score ticker with fan commentary',
+        'Feels torn between work obligations and FOMO — considers taking a long "lunch" to catch second half of a big match'
+      ],
+      channels: ['Slack / iMessage / WhatsApp', 'Google search ("USA score")', 'Twitter/X live commentary', 'Reddit match threads', 'Coworker conversations'],
+      painPoints: [
+        "Can't easily watch live at work — no legitimate, quick-access mobile streaming option that works reliably on office WiFi",
+        'Free streams are blocked by IT, buffer constantly, or are riddled with popup ads — creates a frustrating and unreliable experience',
+        'Anxiety about missing key moments builds throughout the day — especially for USA knockout games where every minute matters',
+        'No way to quickly "catch up" to a live match in progress — joins in the 60th minute with no context on what happened',
+        'Work calendar conflicts with key matches — no tool helps plan around game times or suggests optimal viewing windows'
+      ],
+      rituals: [],
+      emotionalState: 'Distracted, curious',
+      context: 'Work hours'
+    },
+    {
+      id: 'during',
+      name: '🔴 Match Time',
+      time: '3–10 PM',
+      label: 'During Match',
+      cssClass: 'phase-during',
+      color: '#EF4444',
+      behavior: [
+        'Rushes home from work or wraps up early — builds anticipation all day, wants to catch kickoff but often arrives 10-15 min late',
+        'Turns on TV and immediately flips between FOX, FS1, and FS2 trying to find the right channel — wastes precious minutes',
+        'Uses phone constantly while watching — refreshing Twitter, checking other scores, debating in group chat, looking up player stats',
+        'Yells at screen during controversial calls, pauses to replay key moments if DVR is working, screenshots reactions to share',
+        'Tries to toggle between two simultaneous matches — physically switches inputs or uses picture-in-picture but it\'s clunky',
+        'Orders food delivery timed to halftime — the match becomes a social event even when watching alone'
+      ],
+      channels: ['Cable box / Hulu Live / Fubo', 'Smart TV apps', 'Second screen: Twitter, Reddit, group chat', 'Food delivery apps', 'Sports betting apps'],
+      painPoints: [
+        '"Which channel is this on again?" — FOX, FS1, FS2, Telemundo, Peacock — the rights fragmentation is genuinely confusing for casual viewers',
+        'Channel switching lag on cable box adds 3-5 seconds per flip — feels like an eternity when you hear a crowd roar on the other channel',
+        'DVR not set → missed the first 20 minutes including an early goal — no easy way to rewind live TV to the beginning on most services',
+        'Spoilers are unavoidable when starting a match on delay — push notifications, social feeds, even the cable guide reveals the score',
+        'Multiple games overlapping → forced to choose one — no multiview option on cable, and split-screen workarounds are janky at best',
+        'Stream quality drops during peak moments — buffering right as a penalty kick happens is the ultimate frustration',
+        'Sound mixing issues — commentary too quiet, crowd noise unbalanced, no option to customize audio experience'
+      ],
+      rituals: [
+        'Sits in same spot for "luck"',
+        "Doesn't move during penalty kicks",
+        'Eats same snack or drink ritual',
+        'Watches with same group chat / friends'
+      ],
+      emotionalState: 'Engaged, social',
+      context: 'Late afternoon / Evening — prime viewing'
+    },
+    {
+      id: 'postgame',
+      name: '🏆 Post-Game',
+      time: 'After final whistle',
+      label: 'After Match',
+      cssClass: 'phase-postgame',
+      color: '#8B5CF6',
+      behavior: [
+        'Watches highlight reels immediately after the match — even if they saw the whole game, rewatching key goals is part of the ritual',
+        'Jumps into heated debates on Twitter/X and Reddit — argues about referee decisions, player performances, and tactical choices',
+        'Shares clips, memes, and hot takes in group chats — the social currency of being first with a great clip is real',
+        'Searches YouTube for extended highlights, alternate angles, and post-match press conferences to get the full picture',
+        'Checks updated bracket/standings to understand implications — "If USA wins tomorrow, who do they play next?"',
+        'Screenshots funny reactions, creates memes, saves clips to phone camera roll for sharing on social media later'
+      ],
+      channels: ['YouTube highlights', 'TikTok edits', 'Twitter/X reactions', 'Sports apps', 'Reddit post-match threads', 'WhatsApp/iMessage'],
+      painPoints: [
+        'Highlights fragmented across 5+ platforms — official FIFA clips on one app, fan edits on TikTok, analysis on YouTube, each with different quality',
+        'Hard to find a full replay quickly — if they missed the game, it takes 15+ min of searching to find a reliable, spoiler-free replay',
+        'Analysis feels shallow or repetitive — ESPN and FOX post-game shows recycle the same talking points without tactical depth',
+        'Spoiler-free browsing is impossible — even searching "USA highlights" on YouTube shows the score in the thumbnail',
+        'No unified post-match experience — want highlights + stats + fan reactions + expert analysis in one place, not scattered across 6 apps'
+      ],
+      rituals: [],
+      emotionalState: 'Reflective, social',
+      context: 'Immediate post-game'
+    },
+    {
+      id: 'latenight',
+      name: '🌙 Late Night',
+      time: '10 PM+',
+      label: 'After Match',
+      cssClass: 'phase-latenight',
+      color: '#6B7280',
+      behavior: [
+        'Watches condensed "90 in 10" style recaps of games missed earlier — needs efficient catch-up before tomorrow\'s slate',
+        'Previews next day\'s matches — checks schedule, reads previews, sets mental calendar for which games to prioritize',
+        'Falls asleep scrolling through TikTok edits, YouTube recommended highlights, or Reddit post-match threads',
+        'Places or checks sports bets for tomorrow\'s matches — betting apps become part of the engagement loop',
+        'Sets (or forgets to set) DVR recordings and alarms for tomorrow\'s early matches before falling asleep'
+      ],
+      channels: ['YouTube', 'ESPN / FOX Sports', 'Betting apps', 'TikTok', 'Reddit'],
+      painPoints: [
+        'Hard to plan next day viewing — no consolidated "tomorrow\'s schedule" view that factors in their time zone and team preferences',
+        'Overwhelmed by sheer volume of content — 3-4 matches per day during group stage means constant content firehose with no curation',
+        'DVR management is a chore — have to manually search and record each match, often forgetting until it\'s too late',
+        'No "wind down" experience — jumps between apps and never gets a clean summary of the day\'s action in one view',
+        'Alarm/reminder setup is manual and unreliable — relies on self-discipline to wake up for 7am matches'
+      ],
+      rituals: [],
+      emotionalState: 'Winding down',
+      context: 'Late night wind-down'
+    },
+    {
+      id: 'nonmatch',
+      name: '📅 Non-Match Day',
+      time: 'All day',
+      label: 'Always-On',
+      cssClass: 'phase-nonmatch',
+      color: '#10B981',
+      behavior: [
+        'Light check-ins on scores, standings, and group tables — wants to understand who\'s in, who\'s out, and what tomorrow\'s stakes are',
+        'Lower urgency, more passive consumption — scrolls sports content but doesn\'t seek it out actively',
+        'Increased exposure to YouTube/social ads for streaming services, betting apps, and sports merchandise during browsing',
+        'Reads long-form articles or watches YouTube breakdowns about tournament storylines, dark horse teams, or tactical previews',
+        'Plans social gatherings for upcoming big matches — coordinates watch parties, bar reservations, or who\'s coming over'
+      ],
+      channels: ['Social feeds', 'Sports apps', 'YouTube recommended', 'News sites', 'Group chats for planning'],
+      painPoints: [
+        'Content overload without curation — algorithm serves 50 highlights a day but no filter for "just show me what matters"',
+        'Hard to stay engaged between match days — momentum drops off and they risk disengaging from the tournament entirely',
+        'No easy way to "catch up on the tournament" after missing 2-3 days — standings, eliminated teams, and bracket changes are hard to track',
+        'Social planning friction — no tool connects "when is the next big match" with "who wants to watch together"',
+        'Decision fatigue about which streaming service to use — sees competing ads from Fubo, Peacock, Hulu Live, and YTTV without clear differentiation'
+      ],
+      rituals: [],
+      emotionalState: 'Passive, browsing',
+      context: 'Rest day between matches'
+    }
+  ],
+  barriers: [
+    {
+      category: '🔍 Discovery & Planning',
+      items: ["Doesn't know when games are on", 'Confusing channel distribution (FOX vs FS1 vs apps)']
+    },
+    {
+      category: '📱 Access & Convenience',
+      items: ["Can't easily watch across devices", 'Workday conflicts → no seamless transition']
+    },
+    {
+      category: '🧩 Fragmentation',
+      items: ['Highlights, live games, replays all in different places', 'Requires multiple apps/logins']
+    },
+    {
+      category: '⏰ Timing Issues',
+      items: ['Missed start → hard to catch up cleanly', 'Spoilers everywhere']
+    },
+    {
+      category: '💰 Cost vs Value',
+      items: ['Already paying for TV → no motivation to switch', 'Perceived switching friction']
+    }
+  ],
+  opportunities: [
+    {
+      phase: '🌅 Before Match',
+      color: '#F59E0B',
+      items: [
+        { title: 'Personalized schedule + reminders', detail: 'YTTV can surface a "Your World Cup Today" card on the home screen every morning — showing matches by kickoff time, which ones feature the user\'s favorite teams, and one-tap "Remind Me" buttons. Eliminates the daily "what\'s on?" friction entirely.' },
+        { title: '"Your team plays today" notifications', detail: 'Smart push notifications 1 hour and 15 minutes before the user\'s team kicks off — including lineup announcements, pre-match analysis links, and a "Watch Live" deep link that opens directly to the stream. No searching required.' },
+        { title: 'Calendar integration', detail: 'One-click export of the full World Cup schedule (or just followed teams) to Google Calendar / Apple Calendar with automatic time zone conversion. Each event includes a direct YTTV link so they can jump straight to the stream from their calendar.' }
+      ]
+    },
+    {
+      phase: '🔴 During Match',
+      color: '#EF4444',
+      items: [
+        { title: 'Start from beginning anytime', detail: 'YTTV\'s "Start from beginning" feature lets users who arrive late join a match already in progress and rewind to minute zero — no spoilers, no missed goals. Unlike cable DVR, this works instantly without needing to pre-schedule a recording.' },
+        { title: 'Multiview for overlapping games', detail: 'Watch up to 4 simultaneous matches in split-screen on a single screen. During group stage, when 2-3 games overlap daily, this is a killer differentiator. Users can monitor multiple outcomes while focusing audio on their primary match.' },
+        { title: 'Seamless device switching', detail: 'Start watching on your phone during your commute home, then seamlessly transfer to your TV when you walk in the door — the stream picks up exactly where you left off. No re-searching, no re-buffering, no lost moments during the transition.' }
+      ]
+    },
+    {
+      phase: '🏆 After Match',
+      color: '#8B5CF6',
+      items: [
+        { title: 'Auto-record all matches', detail: 'YTTV\'s unlimited DVR automatically records every single World Cup match — all 104 games — without the user lifting a finger. No storage limits, no expiration. Missed a midnight match? It\'s waiting for you spoiler-free in your library.' },
+        { title: 'Instant replay access', detail: 'Full game replays available immediately after the final whistle. Users can rewatch key moments, scrub to specific timestamps, and even watch at 1.5x speed for a condensed experience. All in one app, no searching across platforms.' },
+        { title: 'Unified highlights + full games', detail: 'Post-match, YTTV surfaces auto-generated highlight reels alongside the full replay, key stats, and related content — all in a single destination. No need to bounce between YouTube, ESPN, TikTok, and Reddit for the complete picture.' }
+      ]
+    },
+    {
+      phase: '📡 Always-On',
+      color: '#10B981',
+      items: [
+        { title: 'One interface across live + DVR + highlights', detail: 'A single, unified World Cup hub inside YTTV where users can see today\'s live matches, browse recorded games, watch highlights, check standings, and preview upcoming fixtures. Eliminates the 5-app juggling act that cable users suffer through.' },
+        { title: 'Strong mobile experience', detail: 'YTTV\'s mobile app delivers the same full experience as the TV app — live streams, DVR, multiview, and key plays. For the workday stealth-watcher or the commuter catching up, mobile parity is a decisive advantage over cable\'s terrible mobile apps.' }
+      ]
+    }
+  ],
+  scenarios: [
+    {
+      name: '🏢 Office Worker',
+      traits: ['Commute-driven', 'Mobile-first consumption', 'Sneaks viewing at work'],
+      insight: 'Needs seamless mobile → desktop → TV transitions throughout the day.'
+    },
+    {
+      name: '👶 Parent',
+      traits: ['Partial viewing', 'Heavy replay reliance', 'Needs flexibility'],
+      insight: 'Start-from-beginning and unlimited DVR are critical differentiators.'
+    },
+    {
+      name: '🎉 Casual Fan',
+      traits: ['Social discovery-driven', 'Watches big matches only', 'Switches if easy'],
+      insight: 'Low commitment threshold — trial + frictionless onboarding is the play.'
+    }
+  ],
+  mediaStrategy: [
+    { moment: '🚗 Commute', channels: ['Podcasts', 'TikTok / Instagram', 'Push notifications'] },
+    { moment: '💼 Workday', channels: ['Search (Google)', 'Social feeds', 'Messaging apps'] },
+    { moment: '⚽ Pre-Game', channels: ['YouTube', 'Connected TV ads', 'Sports apps'] },
+    { moment: '🔴 During Game', channels: ['Second screen (Twitter, Reddit)', 'Group chats'] },
+    { moment: '🏆 Post-Game', channels: ['YouTube highlights', 'TikTok recap content'] }
+  ],
+  coreInsight: 'This consumer is not actively switching. They are accumulating friction — missed moments, fragmented viewing, planning confusion. World Cup = peak stress test.',
+  strategicImplication: '"This is the first World Cup where you won\'t miss anything"'
+};
+
+// ==================== STATE ====================
+let state = {
+  activeTab: 'journey',
+  activePhase: null,
+  phaseOrder: JOURNEY_DATA.phases.map(p => p.id),
+  annotations: {},
+  chatHistory: [],
+  customJourney: null
+};
+
+// Load from localStorage
+function loadState() {
+  try {
+    const saved = localStorage.getItem('yttv_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+    }
+  } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem('yttv_state', JSON.stringify(state)); } catch(e) {}
+}
+loadState();
+
+// ==================== TOURNAMENT STAGES ====================
+const TOURNAMENT_STAGES = {
+  group: {
+    id: 'group',
+    name: '🏟️ Group Stage',
+    dates: 'Jun 11 – Jul 1',
+    matchesPerDay: '3–4 matches/day',
+    totalMatches: 48,
+    description: '48 teams, 12 groups of 4 — high volume, low individual stakes, lots of overlap',
+    intensity: 'Medium',
+    overrides: {
+      morning: {
+        emotionalState: 'Mildly curious, catching up on volume',
+        behaviorAdd: [
+          'Overwhelmed by 3–4 matches yesterday — scans headlines to figure out which results actually mattered',
+          'Checks group tables to understand tiebreaker scenarios — "Does USA need a win or is a draw enough?"'
+        ],
+        painPointsAdd: [
+          'Sheer volume is disorienting — 48 teams means most matchups feel unfamiliar and hard to care about without context',
+          'Schedule fatigue sets in by week 2 — too many games across too many time zones, leading to selective tuning-out'
+        ]
+      },
+      midday: {
+        emotionalState: 'Split attention, low urgency unless USA plays',
+        behaviorAdd: [
+          'May skip checking non-marquee matches entirely — group games between smaller nations don\'t feel urgent enough to disrupt work'
+        ],
+        painPointsAdd: [
+          'Hard to know which group games have drama/upset potential — no quick "must-watch" curation for casual fans'
+        ]
+      },
+      during: {
+        emotionalState: 'Engaged but selective — reserves prime attention for big matches',
+        behaviorAdd: [
+          'Watches marquee games live but relegates lesser matches to background/multiview if available',
+          'Simultaneous matches on final group matchday create genuine decision paralysis — 2-3 high-stakes matches at once'
+        ],
+        painPointsAdd: [
+          'Final group matchday: all group games kick off simultaneously — impossible to watch everything on cable without multiview',
+          'Hard to prioritize which game to watch live vs DVR when 3 matches overlap and all could have elimination drama'
+        ]
+      },
+      postgame: {
+        behaviorAdd: [
+          'Checks group standings obsessively — complex tiebreaker math (goals scored, goal difference, head-to-head) is confusing',
+          'Needs "What does this result mean?" explainers — doesn\'t understand 3rd-place qualification rules'
+        ],
+        painPointsAdd: [
+          'Group stage math is confusing — 3rd-place qualification rules for 48-team format are new and complex for casual fans'
+        ]
+      },
+      latenight: {
+        behaviorAdd: [
+          'Tries to watch condensed replays of 2-3 missed games — needs 30-min "best of the day" style recap',
+          'Scans through results to decide which full replays are worth watching tomorrow'
+        ]
+      },
+      nonmatch: {
+        emotionalState: 'Content fatigue, browsing passively',
+        behaviorAdd: [
+          'Skims through group standings to understand which teams are already eliminated or through'
+        ],
+        painPointsAdd: [
+          'Harder to stay invested when many games feel meaningless — casual fans start to disengage during group stage'
+        ]
+      }
+    }
+  },
+  round32: {
+    id: 'round32',
+    name: '⚔️ Round of 32',
+    dates: 'Jul 2 – Jul 5',
+    matchesPerDay: '4 matches/day',
+    totalMatches: 16,
+    description: 'First knockout round — new for 2026 with 48-team format. Win or go home begins.',
+    intensity: 'High',
+    overrides: {
+      morning: {
+        emotionalState: 'Heightened anticipation — elimination drama begins',
+        behaviorAdd: [
+          'Checks bracket carefully — now tracking which side of the draw looks favorable for their team',
+          'Previews matchups with more intensity — "Can USA beat this team?" becomes a real question'
+        ],
+        painPointsAdd: [
+          'Bracket is complex with 32 teams — new format means no one intuitively understands the path to the final'
+        ]
+      },
+      midday: {
+        emotionalState: 'Anxious, urgent — can\'t miss knockout games',
+        painPointsAdd: [
+          'Knockout games have extra time + penalties — impossible to predict when the match actually ends, wrecking evening plans'
+        ]
+      },
+      during: {
+        emotionalState: 'Intense, on edge — every goal could be elimination',
+        behaviorAdd: [
+          'Refuses to leave the room during second half — knockout tension is visceral, every minute matters',
+          'Extra time and penalty shootouts extend viewing window unpredictably — cancels plans, skips dinner'
+        ],
+        painPointsAdd: [
+          'Penalty shootouts are the ultimate "don\'t you dare buffer" moment — stream reliability is tested at peak emotional intensity',
+          'Extra time pushes games to 130+ minutes — conflicts with bedtime, next show, or family obligations'
+        ]
+      },
+      postgame: {
+        emotionalState: 'Elated or devastated — no middle ground',
+        behaviorAdd: [
+          'If their team is eliminated, grief-scrolls through reaction content and "what went wrong" analysis',
+          'If their team advances, immediately starts scouting the next opponent — engagement intensifies'
+        ],
+        painPointsAdd: [
+          'Emotional hangover after elimination — may disengage from tournament entirely if their team is out early'
+        ]
+      }
+    }
+  },
+  round16: {
+    id: 'round16',
+    name: '🏅 Round of 16',
+    dates: 'Jul 6 – Jul 9',
+    matchesPerDay: '2 matches/day',
+    totalMatches: 8,
+    description: '16 teams remain — every match is high-profile with established storylines.',
+    intensity: 'Very High',
+    overrides: {
+      morning: {
+        emotionalState: 'Locked in — knows every remaining team and their storyline',
+        behaviorAdd: [
+          'Reads tactical previews and pre-match analysis — by this stage, even casual fans have favorite "neutral" teams',
+          'Discusses matchups in group chats with more sophistication — "Their left back is weak, we should exploit that"'
+        ]
+      },
+      midday: {
+        emotionalState: 'Planning-mode — organizes evening around the match',
+        behaviorAdd: [
+          'Actively coordinates watch parties — fewer games means each one becomes an event',
+          'Leaves work early or blocks calendar proactively — no longer willing to miss kickoff'
+        ]
+      },
+      during: {
+        emotionalState: 'Peak intensity — fully invested in every moment',
+        behaviorAdd: [
+          'Watch parties become the norm — living rooms, bars, and outdoor screenings are packed',
+          'Second screening shifts from casual scrolling to active tactical discussion'
+        ],
+        painPointsAdd: [
+          'Bar/restaurant viewing is loud and distracting — prefers the control of home viewing but FOMO about social atmosphere',
+          'If watching at a bar, can\'t rewind or pause — misses nuances that home viewers catch'
+        ]
+      },
+      postgame: {
+        emotionalState: 'Deep emotional investment — wins feel historic, losses feel personal',
+        behaviorAdd: [
+          'Rewatches full game even after watching live — savors every moment of a thriller',
+          'Shares extensive post-game takes on social — "expert mode" kicks in for remaining matches'
+        ]
+      }
+    }
+  },
+  quarters: {
+    id: 'quarters',
+    name: '🔥 Quarterfinals',
+    dates: 'Jul 10 – Jul 11',
+    matchesPerDay: '2 matches/day',
+    totalMatches: 4,
+    description: '8 teams, 4 blockbuster matches — peak drama, global water-cooler moments.',
+    intensity: 'Extreme',
+    overrides: {
+      morning: {
+        emotionalState: 'Nervous energy — can barely focus on anything else',
+        behaviorAdd: [
+          'Reads every available preview, prediction, and historical stat about today\'s quarterfinal matchup',
+          'Superstitions intensify — deliberate about jersey choice, pre-game meal, viewing spot'
+        ],
+        painPointsAdd: [
+          'Pre-match anxiety is real — hard to focus on work when USA plays in a QF for the first time in decades'
+        ]
+      },
+      during: {
+        emotionalState: 'All-consuming — nothing else exists during the match',
+        behaviorAdd: [
+          'Takes half-day off work or calls in sick — quarterfinal matches are non-negotiable viewing',
+          'Entire household/friend group watches together — this is event television'
+        ],
+        painPointsAdd: [
+          'Stream lag vs cable lag vs bar TV means friends in group chat react at different times — spoiler chaos',
+          'If streaming buffers during a QF penalty shootout, the user will never forgive the platform'
+        ]
+      },
+      postgame: {
+        emotionalState: 'Emotionally wrecked — highest highs or lowest lows',
+        behaviorAdd: [
+          'Rewatches key moments 10+ times — the QF goal/save/miss becomes a defining memory',
+          'If USA is eliminated, decides whether to keep watching the tournament at all'
+        ]
+      }
+    }
+  },
+  semis: {
+    id: 'semis',
+    name: '⭐ Semifinals',
+    dates: 'Jul 14 – Jul 15',
+    matchesPerDay: '1 match/day',
+    totalMatches: 2,
+    description: '4 teams, 2 matches — anticipation reaches fever pitch. Nation-defining moments.',
+    intensity: 'Maximum',
+    overrides: {
+      morning: {
+        emotionalState: 'Countdown mode — hours until the biggest match of the tournament so far',
+        behaviorAdd: [
+          'Consumes every piece of content available — documentaries, player profiles, historical parallels',
+          'Social media buzz is deafening — trending hashtags, meme wars, national pride posts everywhere'
+        ]
+      },
+      midday: {
+        emotionalState: 'Unproductive at work — mind is entirely on the match',
+        behaviorAdd: [
+          'Productivity at work drops to near zero — refreshes countdown timers, reads lineup speculation',
+          'Organizes viewing logistics: who\'s coming over, what food to order, which TV/device/setup to use'
+        ]
+      },
+      during: {
+        emotionalState: 'Out-of-body experience — pure adrenaline and emotion',
+        behaviorAdd: [
+          'Stands up for most of the second half — physically cannot sit still during a semifinal',
+          'Phone goes face-down during critical moments — can\'t handle dual-screen distraction at this intensity'
+        ],
+        painPointsAdd: [
+          'A 1-second stream delay vs live broadcast means neighbors/bar-goers react before you see the goal — devastating',
+          'If USA makes the semifinal and the stream fails, it\'s a generational betrayal of trust in the platform'
+        ]
+      }
+    }
+  },
+  final: {
+    id: 'final',
+    name: '🏆 The Final',
+    dates: 'Jul 19',
+    matchesPerDay: '1 match',
+    totalMatches: 1,
+    description: 'The single biggest sporting event on Earth. 1 billion+ viewers. One match decides everything.',
+    intensity: 'Once in a lifetime',
+    overrides: {
+      morning: {
+        emotionalState: 'Historic anticipation — "I was there when..."',
+        behaviorAdd: [
+          'Wakes up already thinking about the Final — checks social media for pre-match atmosphere, stadium arrivals, fan zones',
+          'Shares "Final Day" posts on social media — even casual fans mark the occasion publicly',
+          'Plans the entire day around the match — everything before kickoff is just killing time'
+        ],
+        painPointsAdd: [
+          'Anxiety about TV/stream setup — "What if my cable goes out during the World Cup Final?" drives last-minute service evaluation'
+        ]
+      },
+      midday: {
+        emotionalState: 'Vibrating with anticipation — time moves in slow motion',
+        behaviorAdd: [
+          'Takes the day off or leaves work early — the Final is a de facto national holiday',
+          'Drives to a friend\'s house, sets up projector, stocks cooler — this is the Super Bowl of soccer'
+        ]
+      },
+      during: {
+        emotionalState: 'Peak human emotion — joy, terror, ecstasy, despair, all in 90 minutes',
+        behaviorAdd: [
+          'Watches with the largest group of the entire tournament — Final watch parties are 10-30+ people',
+          'Barely breathes during extra time / penalties — phone is abandoned, snacks untouched, complete tunnel vision',
+          'If USA is in the Final, neighborhoods erupt — car horns, fireworks, strangers high-fiving in the streets'
+        ],
+        painPointsAdd: [
+          'THE moment where platform reliability defines brand perception forever — a buffer during the Final goal is an extinction-level event for a streaming service',
+          'Second-screen delay between platforms becomes a war crime during the Final — even 2 seconds of lag means spoilers from the bar next door',
+          'DVR/replay is meaningless for the Final — this must be watched live or it loses all its magic'
+        ]
+      },
+      postgame: {
+        emotionalState: 'Euphoria or heartbreak — a memory that lasts a lifetime',
+        behaviorAdd: [
+          'Rewatches the final immediately — and will rewatch it dozens of times over the years',
+          'Posts celebratory/mourning content on every platform — the Final result dominates social media for days',
+          'Calls family members, hugs strangers, cries in public — the emotional release is unlike any other sporting event'
+        ],
+        painPointsAdd: [
+          'Wants to own/save the Final broadcast forever — no platform makes it easy to keep and re-access this once-in-a-lifetime viewing experience'
+        ]
+      },
+      latenight: {
+        emotionalState: 'Afterglow — replaying every moment in their head',
+        behaviorAdd: [
+          'Watches every available post-match interview, trophy ceremony replay, and fan reaction compilation',
+          'Stays up far too late reliving the experience — scrolls through hours of social media reactions'
+        ]
+      },
+      nonmatch: {
+        emotionalState: 'Post-tournament void — "What do I watch now?"',
+        behaviorAdd: [
+          'Experiences withdrawal — the daily rhythm of World Cup viewing leaves a void when it ends',
+          'Evaluates whether to keep their streaming service now that the tournament is over'
+        ],
+        painPointsAdd: [
+          'The "post-World Cup drop-off" — streaming services that acquired users during the tournament face massive churn risk within 30 days'
+        ]
+      }
+    }
+  }
+};
+
+let activeStage = 'group';
+
+function getActivePhases() {
+  const stage = TOURNAMENT_STAGES[activeStage];
+  if (!stage) return JOURNEY_DATA.phases;
+  return JOURNEY_DATA.phases.map(phase => {
+    const override = stage.overrides[phase.id];
+    if (!override) return phase;
+    return {
+      ...phase,
+      emotionalState: override.emotionalState || phase.emotionalState,
+      behavior: [...phase.behavior, ...(override.behaviorAdd || [])],
+      painPoints: [...phase.painPoints, ...(override.painPointsAdd || [])],
+    };
+  });
+}
+
+function renderStageSelector() {
+  const selector = document.getElementById('stageSelector');
+  const info = document.getElementById('stageInfo');
+  selector.innerHTML = Object.values(TOURNAMENT_STAGES).map(s => `
+    <button class="stage-pill ${activeStage === s.id ? 'active' : ''}" onclick="selectStage('${s.id}')">
+      ${s.name}<span class="stage-badge">${s.matchesPerDay}</span>
+    </button>
+  `).join('');
+  const stage = TOURNAMENT_STAGES[activeStage];
+  info.textContent = `${stage.dates} · ${stage.totalMatches} matches · Intensity: ${stage.intensity}`;
+}
+
+function selectStage(stageId) {
+  activeStage = stageId;
+  state.activeStage = stageId;
+  saveState();
+  renderStageSelector();
+  renderTimeline();
+  if (state.activePhase) renderPhaseDetail(state.activePhase);
+  if (journeyView === 'grid') renderGrid();
+}
+
+function commsBtn() {
+  return `<button class="comms-btn" onclick="event.stopPropagation(); document.getElementById('commsOverlay').style.display='flex';">📋 Comms Strategy</button>`;
+}
+
+// ==================== GEMINI ====================
+const _gk = ['AIzaSyDHNF5','_acv1YF_s','giy3SMFK5','xnqnIqQJGc'];
+function gk() { return _gk.join(''); }
+
+async function callGemini(prompt) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${gk()}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+    })
+  });
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
+}
+
+function buildJourneyContext() {
+  const src = state.customJourney || JOURNEY_DATA;
+  let ctx = `World Cup 2026 Consumer Journey for YouTube TV.\nPersona: Alex, 28-45, cable subscriber, casual-to-engaged soccer fan.\n\nPhases:\n`;
+  (src.phases || JOURNEY_DATA.phases).forEach(p => {
+    ctx += `\n${p.name} (${p.time}) — ${p.context}\nBehavior: ${p.behavior.join('; ')}\nChannels: ${p.channels.join(', ')}\nPain Points: ${p.painPoints.join('; ')}\nEmotional: ${p.emotionalState}\n`;
+  });
+  ctx += `\nCore Insight: ${JOURNEY_DATA.coreInsight}\nStrategic Implication: ${JOURNEY_DATA.strategicImplication}`;
+  return ctx;
+}
+
+// ==================== TAB SWITCHING ====================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    document.getElementById('tab-' + tab).style.display = 'block';
+
+    if (tab === 'present') enterPresentMode();
+    else exitPresentMode();
+    saveState();
+  });
+});
+
+// ==================== VIEW TOGGLE ====================
+let journeyView = 'timeline';
+
+function setJourneyView(view) {
+  journeyView = view;
+  document.querySelectorAll('.view-toggle-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+  });
+  document.getElementById('timelineView').style.display = view === 'timeline' ? 'block' : 'none';
+  document.getElementById('gridView').style.display = view === 'grid' ? 'block' : 'none';
+  if (view === 'grid') renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('journeyGrid');
+  const phases = getActivePhases();
+  const orderedPhases = state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
+  grid.innerHTML = orderedPhases.map(phase => `
+    <div class="grid-card" style="border-top: 3px solid ${phase.color};" onclick="setJourneyView('timeline'); selectPhase('${phase.id}');">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-white text-sm">${phase.name}</h3>
+        <span class="text-xs px-2 py-0.5 rounded" style="background:${phase.color}20; color:${phase.color};">${phase.time}</span>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">${phase.context} · ${phase.emotionalState}</p>
+
+      <div class="mb-3">
+        <div class="grid-section-title">📋 Behavior</div>
+        ${phase.behavior.slice(0, 3).map(b => `<div class="grid-item text-gray-300">${b.length > 90 ? b.substring(0, 90) + '...' : b}</div>`).join('')}
+        ${phase.behavior.length > 3 ? `<div class="text-xs text-gray-600 mt-1">+${phase.behavior.length - 3} more</div>` : ''}
+      </div>
+
+      <div class="mb-3">
+        <div class="grid-section-title">😤 Pain Points</div>
+        ${phase.painPoints.slice(0, 3).map(p => `<div class="grid-item text-red-400">${p.length > 90 ? p.substring(0, 90) + '...' : p}</div>`).join('')}
+        ${phase.painPoints.length > 3 ? `<div class="text-xs text-gray-600 mt-1">+${phase.painPoints.length - 3} more</div>` : ''}
+      </div>
+
+      <div>
+        <div class="grid-section-title">📡 Channels</div>
+        <div class="flex flex-wrap gap-1">
+          ${phase.channels.map(c => `<span class="chip text-xs">${c}</span>`).join('')}
+        </div>
+      </div>
+
+      ${state.annotations[phase.id] ? '<div class="annotation-dot" style="position:absolute;top:8px;right:8px;"></div>' : ''}
+    </div>
+  `).join('');
+}
+
+// ==================== PERSONA RANDOMIZER ====================
+const PERSONA_POOL = {
+  names: ['Alex', 'Jordan', 'Sam', 'Morgan', 'Casey', 'Taylor', 'Riley', 'Jamie', 'Drew', 'Avery', 'Cameron', 'Reese'],
+  ages: ['25–34', '28–38', '30–42', '35–45', '40–50', '45–55', '50–60', '55–65'],
+  jobs: [
+    'Software Engineer', 'Marketing Manager', 'High School Teacher', 'Nurse (shift worker)', 'Freelance Designer',
+    'Construction Foreman', 'Restaurant Manager', 'Real Estate Agent', 'Accountant', 'Uber/Lyft Driver',
+    'Sales Executive', 'Law Firm Associate', 'Small Business Owner', 'Government Employee', 'College Professor',
+    'Retail Store Manager', 'Firefighter (24hr shifts)', 'Financial Advisor', 'Journalist', 'Physical Therapist'
+  ],
+  locations: [
+    'Urban apartment, NYC', 'Suburban house, Dallas', 'Downtown condo, Chicago', 'Suburban family home, Atlanta',
+    'Beach town, San Diego', 'Small city, Nashville', 'Suburban, New Jersey', 'Urban, Miami', 'Suburban, Phoenix',
+    'College town, Austin', 'Rural-adjacent, Ohio', 'Urban, Seattle', 'Suburban, Denver', 'Urban, Philadelphia'
+  ],
+  lifeStages: [
+    'Single, lives alone', 'Married, no kids', 'Married, 2 young kids', 'Divorced, shared custody weekends',
+    'Living with partner', 'Single parent, 1 teenager', 'Married, kids in college (empty nester)',
+    'Roommates in shared apartment', 'Married, newborn', 'Living with elderly parent'
+  ],
+  tvSetups: [
+    'Comcast Xfinity cable bundle ($180/mo)', 'Optimum cable + HBO ($165/mo)', 'Hulu + Live TV ($77/mo)',
+    'Fubo Pro ($80/mo)', 'Sling Orange + Blue ($55/mo)', 'DirecTV Stream ($80/mo)',
+    'Spectrum cable bundle ($150/mo)', 'AT&T U-verse ($130/mo)', 'Cox Contour ($140/mo)',
+    'Verizon Fios TV ($90/mo)'
+  ],
+  fanLevels: [
+    'Casual — watches big matches only (USA, finals)', 'Social fan — watches because friends/family do',
+    'Growing fan — got into soccer via Premier League', 'Cultural fan — first-gen American, follows home country',
+    'Bandwagon — only tunes in when USA is winning', 'Fantasy/betting fan — watches for picks, not loyalty',
+    'Nostalgic — watched 1994/2010 WC, coming back for 2026', 'Parent fan — kids play soccer, watching together'
+  ],
+  devices: [
+    ['📱 iPhone', '💻 MacBook', '📺 Samsung Smart TV'],
+    ['📱 Android', '💻 Chromebook', '📺 Roku TV'],
+    ['📱 iPhone', '🖥️ Desktop PC', '📺 Fire TV Stick'],
+    ['📱 iPhone', '💻 iPad', '📺 Apple TV 4K'],
+    ['📱 Android', '💻 Laptop', '📺 LG OLED'],
+    ['📱 iPhone', '💻 Work laptop only', '📺 Older Samsung TV']
+  ],
+  mindsets: [
+    '"I\'m paying $150+ for cable and barely watch it — but switching feels like a hassle"',
+    '"I just want to turn on the TV and it works. Don\'t make me think about apps"',
+    '"My wife would kill me if I added ANOTHER streaming subscription"',
+    '"I keep hearing about YouTube TV from friends but I don\'t know what makes it different"',
+    '"I\'ll watch the World Cup wherever it\'s easiest — I\'m not loyal to any platform"',
+    '"The last time I tried to switch services it was a nightmare. Never again"',
+    '"If someone showed me I\'d save money AND get a better experience, I\'d switch tomorrow"',
+    '"I don\'t trust streaming for live sports — what if it buffers during the final?"'
+  ]
+};
+
+function randomPersona() {
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  return {
+    name: pick(PERSONA_POOL.names),
+    age: pick(PERSONA_POOL.ages),
+    job: pick(PERSONA_POOL.jobs),
+    location: pick(PERSONA_POOL.locations),
+    lifeStage: pick(PERSONA_POOL.lifeStages),
+    tvSetup: pick(PERSONA_POOL.tvSetups),
+    fanLevel: pick(PERSONA_POOL.fanLevels),
+    devices: pick(PERSONA_POOL.devices),
+    mindset: pick(PERSONA_POOL.mindsets)
+  };
+}
+
+let currentPersona = null;
+
+function renderPersonaBanner() {
+  const p = currentPersona;
+  const banner = document.getElementById('personaBanner');
+  if (!p) {
+    banner.innerHTML = `
+      <div class="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white mb-1">👤 Meet Alex</h2>
+          <p class="text-sm text-gray-400">28–45 · Working professional · Cable subscriber · Casual-to-engaged fan</p>
+          <p class="text-sm text-gray-500 mt-1 italic">"It works fine, I don't think about it much"</p>
+        </div>
+        <div class="flex gap-2 flex-wrap items-start">
+          <span class="chip">📱 iPhone</span>
+          <span class="chip">💻 Laptop</span>
+          <span class="chip">📺 Smart TV</span>
+          <span class="chip">🔌 Cable/vMVPD</span>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="rollPersona()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition">🎲 Randomize Consumer</button>
+      </div>`;
+  } else {
+    banner.innerHTML = `
+      <div class="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white mb-1">👤 Meet ${p.name}</h2>
+          <p class="text-sm text-gray-400">${p.age} · ${p.job} · ${p.location}</p>
+          <p class="text-sm text-gray-400">${p.lifeStage} · ${p.fanLevel}</p>
+          <p class="text-sm text-amber-400 mt-1">📺 ${p.tvSetup}</p>
+          <p class="text-sm text-gray-500 mt-1 italic">${p.mindset}</p>
+        </div>
+        <div class="flex gap-2 flex-wrap items-start">
+          ${p.devices.map(d => `<span class="chip">${d}</span>`).join('')}
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="rollPersona()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition">🎲 Randomize Again</button>
+        <button onclick="resetPersona()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-600/20 text-gray-400 hover:bg-gray-600/40 transition">↩ Reset to Default</button>
+      </div>`;
+  }
+}
+
+function rollPersona() {
+  currentPersona = randomPersona();
+  state.persona = currentPersona;
+  saveState();
+  renderPersonaBanner();
+}
+
+function resetPersona() {
+  currentPersona = null;
+  state.persona = null;
+  saveState();
+  renderPersonaBanner();
+}
+
+// ==================== JOURNEY TAB ====================
+function renderTimeline() {
+  const track = document.getElementById('timelineTrack');
+  track.innerHTML = '';
+  const phases = getActivePhases();
+  const orderedPhases = state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
+
+  orderedPhases.forEach((phase, i) => {
+    if (i > 0) {
+      const conn = document.createElement('div');
+      conn.className = 'timeline-connector';
+      conn.innerHTML = '→';
+      track.appendChild(conn);
+    }
+    const div = document.createElement('div');
+    div.className = `timeline-phase ${phase.cssClass} ${state.activePhase === phase.id ? 'active' : ''}`;
+    div.dataset.phaseId = phase.id;
+    div.innerHTML = `
+      <div class="drag-handle text-xs mb-1">⠿</div>
+      <div class="font-bold text-white text-sm">${phase.name}</div>
+      <div class="text-xs text-white/70">${phase.time}</div>
+      <div class="text-xs text-white/50 mt-1">${phase.label}</div>
+      ${state.annotations[phase.id] ? '<div class="annotation-dot"></div>' : ''}
+    `;
+    div.addEventListener('click', () => selectPhase(phase.id));
+    track.appendChild(div);
+  });
+
+  // Make timeline sortable
+  new Sortable(track, {
+    animation: 200,
+    handle: '.drag-handle',
+    filter: '.timeline-connector',
+    onEnd: (evt) => {
+      // Recalculate phase order from DOM (skip connectors)
+      const newOrder = [];
+      track.querySelectorAll('.timeline-phase').forEach(el => {
+        newOrder.push(el.dataset.phaseId);
+      });
+      state.phaseOrder = newOrder;
+      saveState();
+      renderTimeline();
+    }
+  });
+}
+
+function selectPhase(phaseId) {
+  state.activePhase = phaseId;
+  saveState();
+  renderTimeline();
+  renderPhaseDetail(phaseId);
+}
+
+function renderPhaseDetail(phaseId) {
+  const phase = getActivePhases().find(p => p.id === phaseId);
+  if (!phase) return;
+  const panel = document.getElementById('journeyDetail');
+  const annotation = state.annotations[phaseId] || '';
+
+  panel.innerHTML = `
+    <div class="glass" style="border-left: 4px solid ${phase.color};">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+        <div>
+          <h3 class="text-xl font-bold text-white">${phase.name} · ${phase.time}</h3>
+          <p class="text-sm text-gray-400">${phase.context} · <span style="color:${phase.color}">${phase.emotionalState}</span></p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          ${commsBtn()}
+          <button onclick="getPhaseInsight('${phaseId}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition" id="insightBtn-${phaseId}">
+            ✨ Get Insight
+          </button>
+        </div>
+      </div>
+
+      <!-- Behavior -->
+      <div class="mb-4">
+        <h4 class="text-sm font-semibold text-gray-300 mb-2">📋 Behavior</h4>
+        <div class="space-y-1" id="behavior-${phaseId}">
+          ${phase.behavior.map(b => `<div class="glass-sm text-sm text-gray-300 flex items-start gap-2"><span class="drag-handle">⠿</span><span>${b}</span></div>`).join('')}
+        </div>
+      </div>
+
+      <!-- Channels -->
+      <div class="mb-4">
+        <h4 class="text-sm font-semibold text-gray-300 mb-2">📡 Channels</h4>
+        <div class="flex flex-wrap gap-2" id="channels-${phaseId}">
+          ${phase.channels.map(c => `<span class="chip">${c}</span>`).join('')}
+        </div>
+      </div>
+
+      <!-- Pain Points -->
+      <div class="mb-4">
+        <h4 class="text-sm font-semibold text-gray-300 mb-2">😤 Pain Points</h4>
+        <div class="space-y-1" id="painpoints-${phaseId}">
+          ${phase.painPoints.map(p => `<div class="glass-sm text-sm flex items-start gap-2" style="border-left:3px solid #EF4444;"><span class="drag-handle">⠿</span><span class="text-red-300">${p}</span></div>`).join('')}
+        </div>
+      </div>
+
+      ${phase.rituals.length ? `
+      <!-- Rituals -->
+      <div class="mb-4">
+        <h4 class="text-sm font-semibold text-gray-300 mb-2">🍀 Rituals & Superstitions</h4>
+        <div class="space-y-1">
+          ${phase.rituals.map(r => `<div class="glass-sm text-sm text-emerald-300">${r}</div>`).join('')}
+        </div>
+      </div>
+      ` : ''}
+
+      <!-- YTTV Tactic -->
+      <div class="mb-4">
+        <button onclick="getPhaseTactic('${phaseId}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 text-red-300 hover:bg-red-600/40 transition" id="tacticBtn-${phaseId}">
+          🎯 Generate YTTV Tactic
+        </button>
+        <div id="tactic-${phaseId}" class="mt-2"></div>
+      </div>
+
+      <!-- Annotation -->
+      <div>
+        <h4 class="text-sm font-semibold text-gray-300 mb-2">📝 Your Notes</h4>
+        <textarea class="w-full bg-black/30 border border-white/10 rounded-lg p-3 text-white text-sm outline-none focus:border-red-500" rows="2" placeholder="Add your annotation for this phase..." oninput="saveAnnotation('${phaseId}', this.value)">${annotation}</textarea>
+      </div>
+
+      <!-- Gemini insight area -->
+      <div id="insight-${phaseId}"></div>
+    </div>
+  `;
+
+  // Make pain points and behavior draggable
+  initSortable(`behavior-${phaseId}`);
+  initSortable(`painpoints-${phaseId}`);
+}
+
+function initSortable(containerId) {
+  const el = document.getElementById(containerId);
+  if (el) {
+    new Sortable(el, { animation: 150, handle: '.drag-handle', group: containerId.split('-')[0] });
+  }
+}
+
+function saveAnnotation(phaseId, text) {
+  state.annotations[phaseId] = text;
+  saveState();
+  renderTimeline(); // update dot
+}
+
+async function getPhaseInsight(phaseId) {
+  const phase = getActivePhases().find(p => p.id === phaseId);
+  const btn = document.getElementById(`insightBtn-${phaseId}`);
+  const area = document.getElementById(`insight-${phaseId}`);
+  btn.innerHTML = '<span class="spinner"></span> Thinking...';
+  btn.disabled = true;
+  try {
+    const prompt = `You are a consumer insights strategist for YouTube TV analyzing the World Cup 2026 consumer journey.
+
+For the "${phase.name}" phase (${phase.time}, ${phase.context}):
+- Behavior: ${phase.behavior.join('; ')}
+- Pain Points: ${phase.painPoints.join('; ')}
+- Emotional State: ${phase.emotionalState}
+- Channels: ${phase.channels.join(', ')}
+
+Provide 3 key insights about this phase of the consumer journey. Focus on what YouTube TV can uniquely solve. Be specific, actionable, and strategic. Format with markdown.`;
+    const response = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-4">${marked.parse(response)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '✨ Get Insight';
+  btn.disabled = false;
+}
+
+async function getPhaseTactic(phaseId) {
+  const phase = getActivePhases().find(p => p.id === phaseId);
+  const btn = document.getElementById(`tacticBtn-${phaseId}`);
+  const area = document.getElementById(`tactic-${phaseId}`);
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  btn.disabled = true;
+  try {
+    const prompt = `You are a YouTube TV marketing strategist for World Cup 2026.
+
+For the "${phase.name}" consumer phase (${phase.time}):
+- Current pain points: ${phase.painPoints.join('; ')}
+- Channels they're using: ${phase.channels.join(', ')}
+- Emotional state: ${phase.emotionalState}
+
+Generate a specific, concrete YouTube TV tactic/feature highlight that addresses these pain points during this phase. Include:
+1. The tactic name
+2. What it does
+3. Why it wins vs current setup
+4. Suggested ad/messaging angle
+
+Be bold and specific. Use markdown formatting.`;
+    const response = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response">${marked.parse(response)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '🎯 Generate YTTV Tactic';
+  btn.disabled = false;
+}
+
+// ==================== BARRIERS TAB ====================
+function renderBarriers() {
+  const container = document.getElementById('barriersContent');
+  container.innerHTML = `
+    <div class="glass mb-4" style="border-left:4px solid #EF4444;">
+      <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">🚧 Key Barriers & Frustrations</h2>${commsBtn()}</div>
+      <p class="text-sm text-gray-400">What's stopping Alex from switching — and where friction compounds.</p>
+    </div>
+    ${JOURNEY_DATA.barriers.map((b, i) => `
+      <div class="barrier-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-white">${b.category}</h3>
+          <button onclick="getBarrierInsight(${i})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition" id="barrierInsBtn-${i}">✨ Insight</button>
+        </div>
+        <div class="space-y-2" id="barrierItems-${i}">
+          ${b.items.map(item => `<div class="glass-sm text-sm text-red-300 flex items-start gap-2"><span class="drag-handle">⠿</span><span>${item}</span></div>`).join('')}
+        </div>
+        <div id="barrierInsight-${i}"></div>
+      </div>
+    `).join('')}
+  `;
+  JOURNEY_DATA.barriers.forEach((_, i) => initSortable(`barrierItems-${i}`));
+}
+
+async function getBarrierInsight(idx) {
+  const b = JOURNEY_DATA.barriers[idx];
+  const btn = document.getElementById(`barrierInsBtn-${idx}`);
+  const area = document.getElementById(`barrierInsight-${idx}`);
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  try {
+    const prompt = `As a YouTube TV strategist for World Cup 2026, analyze this barrier category for cable subscribers:
+
+Category: ${b.category}
+Specific barriers: ${b.items.join('; ')}
+
+Provide: 1) Why this barrier is particularly acute during World Cup, 2) How YouTube TV specifically solves it, 3) A compelling one-liner pitch. Use markdown.`;
+    const res = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-3">${marked.parse(res)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '✨ Insight';
+  btn.disabled = false;
+}
+
+// ==================== OPPORTUNITIES TAB ====================
+function renderOpportunities() {
+  const container = document.getElementById('opportunitiesContent');
+  container.innerHTML = `
+    <div class="glass mb-4" style="border-left:4px solid #10B981;">
+      <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">🎯 YouTube TV Opportunity Mapping</h2>${commsBtn()}</div>
+      <p class="text-sm text-gray-400">Where YouTube TV can win across the consumer journey.</p>
+      <p class="text-base font-semibold text-emerald-300 mt-2">${JOURNEY_DATA.strategicImplication}</p>
+    </div>
+    ${JOURNEY_DATA.opportunities.map((o, oi) => `
+      <div class="opp-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold" style="color:${o.color}">${o.phase}</h3>
+          <button onclick="getOppTactic(${oi})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/40 transition" id="oppBtn-${oi}">🎯 Phase Tactic</button>
+        </div>
+        <div class="space-y-3">
+          ${o.items.map((item, ii) => `
+            <div class="glass-sm">
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <h4 class="text-sm font-bold text-emerald-200">✅ ${item.title}</h4>
+                <button onclick="buildOnIdea(${oi}, ${ii})" class="flex-shrink-0 px-2 py-1 rounded text-xs font-semibold bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition" id="buildBtn-${oi}-${ii}">🚀 Build</button>
+              </div>
+              <p class="text-xs text-gray-400 leading-relaxed">${item.detail}</p>
+              <div id="buildResult-${oi}-${ii}"></div>
+            </div>
+          `).join('')}
+        </div>
+        <div id="oppTactic-${oi}"></div>
+      </div>
+    `).join('')}
+    <div class="glass mt-2" style="background: linear-gradient(135deg, rgba(255,0,0,0.1), rgba(139,92,246,0.1));">
+      <h4 class="text-sm font-bold text-white mb-1">💡 Core Insight</h4>
+      <p class="text-sm text-gray-300">${JOURNEY_DATA.coreInsight}</p>
+    </div>
+  `;
+}
+
+async function buildOnIdea(oi, ii) {
+  const opp = JOURNEY_DATA.opportunities[oi];
+  const item = opp.items[ii];
+  const btn = document.getElementById(`buildBtn-${oi}-${ii}`);
+  const area = document.getElementById(`buildResult-${oi}-${ii}`);
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  try {
+    const personaCtx = currentPersona ? `Current persona: ${currentPersona.name}, ${currentPersona.age}, ${currentPersona.job}, ${currentPersona.location}, ${currentPersona.tvSetup}, ${currentPersona.fanLevel}` : 'Persona: Alex, 28-45, cable subscriber, casual soccer fan';
+    const prompt = `You are a YouTube TV product strategist for World Cup 2026.
+
+${personaCtx}
+
+Build on this YouTube TV opportunity in detail:
+Title: ${item.title}
+Current description: ${item.detail}
+Phase: ${opp.phase}
+
+Expand this into a comprehensive tactical plan:
+1. **Feature Spec** — what exactly does this look like in the app? UX details.
+2. **User Story** — walk through how the persona experiences this feature on a match day
+3. **Competitive Edge** — specifically how this beats cable, Hulu Live, Fubo, and Sling
+4. **Marketing Hook** — the 15-second pitch for a YouTube pre-roll ad
+5. **Success Metrics** — what KPIs would prove this feature is driving conversions
+
+Be vivid, specific, and actionable. Markdown format.`;
+    const res = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-2">${marked.parse(res)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-1">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '🚀 Build';
+  btn.disabled = false;
+}
+
+async function getOppTactic(idx) {
+  const o = JOURNEY_DATA.opportunities[idx];
+  const btn = document.getElementById(`oppBtn-${idx}`);
+  const area = document.getElementById(`oppTactic-${idx}`);
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  try {
+    const prompt = `As a YouTube TV product marketer for World Cup 2026, create a detailed activation plan for this opportunity:
+
+Phase: ${o.phase}
+Opportunities: ${o.items.map(it => it.title + ': ' + it.detail).join('; ')}
+
+Provide: 1) Campaign concept, 2) Key messaging, 3) Target touchpoints, 4) Expected impact on conversion. Be specific and creative. Markdown format.`;
+    const res = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-3">${marked.parse(res)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '🎯 Tactic';
+  btn.disabled = false;
+}
+
+// ==================== SCENARIOS TAB ====================
+function renderScenarios() {
+  const container = document.getElementById('scenariosContent');
+  container.innerHTML = `
+    <div class="glass mb-4" style="border-left:4px solid #8B5CF6;">
+      <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">👤 Scenario Variations</h2>${commsBtn()}</div>
+      <p class="text-sm text-gray-400">How the journey changes for different consumer segments.</p>
+    </div>
+    ${JOURNEY_DATA.scenarios.map((s, i) => `
+      <div class="glass">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold text-white">${s.name}</h3>
+          <button onclick="getScenarioDeepDive(${i})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition" id="scenBtn-${i}">✨ Deep Dive</button>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          ${s.traits.map(t => `<span class="chip">${t}</span>`).join('')}
+        </div>
+        <p class="text-sm text-gray-300 italic">${s.insight}</p>
+        <div id="scenDeep-${i}"></div>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function getScenarioDeepDive(idx) {
+  const s = JOURNEY_DATA.scenarios[idx];
+  const btn = document.getElementById(`scenBtn-${idx}`);
+  const area = document.getElementById(`scenDeep-${idx}`);
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  try {
+    const prompt = `As a consumer insights researcher for YouTube TV and World Cup 2026, do a deep dive on this persona variation:
+
+Persona: ${s.name}
+Key traits: ${s.traits.join(', ')}
+Initial insight: ${s.insight}
+
+Provide: 1) A day-in-the-life match day scenario, 2) Their top 3 frustrations, 3) The YouTube TV feature that would convert them, 4) Ideal ad placement/messaging. Be vivid and specific. Markdown format.`;
+    const res = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-3">${marked.parse(res)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '✨ Deep Dive';
+  btn.disabled = false;
+}
+
+// ==================== MEDIA STRATEGY TAB ====================
+function renderMedia() {
+  const container = document.getElementById('mediaContent');
+  container.innerHTML = `
+    <div class="glass mb-4" style="border-left:4px solid #065FD4;">
+      <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">📡 Media Channel Strategy</h2>${commsBtn()}</div>
+      <p class="text-sm text-gray-400">Optimal touchpoints by moment in the consumer journey.</p>
+    </div>
+    <div class="space-y-3">
+      ${JOURNEY_DATA.mediaStrategy.map((m, i) => `
+        <div class="glass">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-white">${m.moment}</h3>
+            <button onclick="getMediaPlan(${i})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600/20 text-sky-300 hover:bg-sky-600/40 transition" id="mediaBtn-${i}">📋 Plan</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${m.channels.map(c => `<span class="chip" style="border:1px solid rgba(6,95,212,0.3); color:#93C5FD;">${c}</span>`).join('')}
+          </div>
+          <div id="mediaPlan-${i}"></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function getMediaPlan(idx) {
+  const m = JOURNEY_DATA.mediaStrategy[idx];
+  const btn = document.getElementById(`mediaBtn-${idx}`);
+  const area = document.getElementById(`mediaPlan-${idx}`);
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  try {
+    const prompt = `As a media planner for YouTube TV's World Cup 2026 campaign, create a specific media activation plan for:
+
+Moment: ${m.moment}
+Available channels: ${m.channels.join(', ')}
+
+Provide: 1) Specific ad formats per channel, 2) Messaging themes, 3) Creative direction, 4) KPIs to track. Be tactical and specific. Markdown format.`;
+    const res = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response mt-3">${marked.parse(res)}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = '📋 Plan';
+  btn.disabled = false;
+}
+
+// ==================== PRESENT TAB ====================
+const slides = [
+  {
+    title: '⚽ World Cup 2026 Consumer Journey',
+    subtitle: 'YouTube TV Opportunity Analysis',
+    content: `<p class="text-xl text-gray-300 mt-8">${JOURNEY_DATA.strategicImplication}</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <span class="chip text-base px-4 py-2">👤 Target: Cable Subscribers 25+</span>
+      <span class="chip text-base px-4 py-2">⚽ Context: World Cup 2026</span>
+      <span class="chip text-base px-4 py-2">🎯 Goal: Trial & Conversion</span>
+    </div>`,
+    type: 'title'
+  },
+  {
+    title: '👤 Meet Alex',
+    content: `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      <div class="glass">
+        <h4 class="font-bold text-white mb-2">Profile</h4>
+        <ul class="text-sm text-gray-300 space-y-1">
+          <li>28–45, working professional</li>
+          <li>Cable/vMVPD subscriber</li>
+          <li>iPhone, laptop, Smart TV</li>
+          <li>Casual-to-engaged fan</li>
+        </ul>
+      </div>
+      <div class="glass">
+        <h4 class="font-bold text-white mb-2">Mindset</h4>
+        <ul class="text-sm text-gray-300 space-y-1">
+          <li><em>"It works fine, I don't think about it much"</em></li>
+          <li>Mild frustration with cost, UX</li>
+          <li>Heard of YTTV, no urgency to switch</li>
+          <li>Social + cultural interest in World Cup</li>
+        </ul>
+      </div>
+    </div>`
+  },
+  {
+    title: '📅 The Daily Journey',
+    content: `<div class="space-y-3 mt-4">
+      ${JOURNEY_DATA.phases.map(p => `
+        <div class="glass-sm flex items-center gap-3" style="border-left:3px solid ${p.color};">
+          <span class="text-2xl">${p.name.split(' ')[0]}</span>
+          <div>
+            <div class="text-white font-semibold text-sm">${p.name} · ${p.time}</div>
+            <div class="text-gray-400 text-xs">${p.emotionalState} — ${p.context}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>`
+  },
+  {
+    title: '🚧 Key Barriers',
+    content: `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+      ${JOURNEY_DATA.barriers.map(b => `
+        <div class="barrier-card">
+          <h4 class="font-bold text-white text-sm mb-2">${b.category}</h4>
+          ${b.items.map(it => `<p class="text-sm text-red-300 mb-1">• ${it}</p>`).join('')}
+        </div>
+      `).join('')}
+    </div>`
+  },
+  {
+    title: '🎯 YouTube TV Opportunities',
+    content: `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+      ${JOURNEY_DATA.opportunities.map(o => `
+        <div class="opp-card">
+          <h4 class="font-bold text-sm mb-2" style="color:${o.color}">${o.phase}</h4>
+          ${o.items.map(it => `<p class="text-sm text-emerald-200 mb-1">✅ ${it.title}</p>`).join('')}
+        </div>
+      `).join('')}
+    </div>`
+  },
+  {
+    title: '👤 Scenario Variations',
+    content: `<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+      ${JOURNEY_DATA.scenarios.map(s => `
+        <div class="glass">
+          <h4 class="font-bold text-white mb-2">${s.name}</h4>
+          <div class="flex flex-wrap gap-1 mb-2">${s.traits.map(t => `<span class="chip text-xs">${t}</span>`).join('')}</div>
+          <p class="text-sm text-gray-300 italic">${s.insight}</p>
+        </div>
+      `).join('')}
+    </div>`
+  },
+  {
+    title: '💡 The Big Insight',
+    content: `<div class="mt-8 text-center">
+      <p class="text-lg text-gray-300 mb-6">${JOURNEY_DATA.coreInsight}</p>
+      <div class="glass inline-block px-8 py-4" style="border:2px solid var(--yt-red);">
+        <p class="text-2xl font-bold text-white">${JOURNEY_DATA.strategicImplication}</p>
+      </div>
+    </div>`,
+    type: 'title'
+  }
+];
+
+let currentSlide = 0;
+
+function renderPresent() {
+  const container = document.getElementById('presentContent');
+  container.innerHTML = `
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-white">🎬 Presentation Mode</h2>
+      <div class="flex gap-2">
+        <button onclick="exportJPEG()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/40 transition">📸 Export JPEG</button>
+        <button onclick="startPresentation()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition">▶ Start</button>
+      </div>
+    </div>
+    <div class="space-y-2">
+      ${slides.map((s, i) => `
+        <div class="glass-sm cursor-pointer hover:border-white/20 transition" onclick="previewSlide(${i})">
+          <span class="text-sm font-semibold text-white">${i + 1}. ${s.title}</span>
+        </div>
+      `).join('')}
+    </div>
+    <div id="slidePreview" class="mt-4"></div>
+  `;
+}
+
+function previewSlide(idx) {
+  const s = slides[idx];
+  document.getElementById('slidePreview').innerHTML = `
+    <div class="glass" style="min-height:300px;">
+      <h2 class="text-2xl font-bold text-white mb-2">${s.title}</h2>
+      ${s.subtitle ? `<p class="text-gray-400">${s.subtitle}</p>` : ''}
+      ${s.content}
+    </div>
+  `;
+}
+
+function startPresentation() {
+  currentSlide = 0;
+  document.body.classList.add('present-mode');
+  renderSlide();
+  document.addEventListener('keydown', handleSlideKey);
+}
+
+function exitPresentation() {
+  document.body.classList.remove('present-mode');
+  document.removeEventListener('keydown', handleSlideKey);
+  const mc = document.getElementById('mainContent');
+  mc.innerHTML = '';
+  // Re-render present tab
+  const presentDiv = document.createElement('div');
+  presentDiv.id = 'tab-present';
+  presentDiv.className = 'tab-content';
+  presentDiv.innerHTML = '<div class="p-4" id="presentContent"></div>';
+  mc.appendChild(presentDiv);
+  renderPresent();
+}
+
+function handleSlideKey(e) {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+  else if (e.key === 'Escape') { exitPresentation(); location.reload(); }
+}
+
+function renderSlide() {
+  const s = slides[currentSlide];
+  const mc = document.getElementById('mainContent');
+  mc.innerHTML = `
+    <div style="min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:40px;" id="slideCapture">
+      <div style="max-width:900px; margin:0 auto; width:100%;">
+        <h1 class="text-4xl font-bold text-white mb-4">${s.title}</h1>
+        ${s.subtitle ? `<p class="text-xl text-gray-400 mb-4">${s.subtitle}</p>` : ''}
+        ${s.content}
+      </div>
+    </div>
+    <div class="slide-counter">
+      <button onclick="prevSlide()" class="mr-3 text-gray-400 hover:text-white">←</button>
+      ${currentSlide + 1} / ${slides.length}
+      <button onclick="nextSlide()" class="ml-3 text-gray-400 hover:text-white">→</button>
+      <button onclick="exitPresentation(); location.reload();" class="ml-4 text-red-400 hover:text-red-300 text-xs">✕ Exit</button>
+    </div>
+  `;
+}
+
+function nextSlide() {
+  if (currentSlide < slides.length - 1) { currentSlide++; renderSlide(); }
+}
+function prevSlide() {
+  if (currentSlide > 0) { currentSlide--; renderSlide(); }
+}
+
+function enterPresentMode() { renderPresent(); }
+function exitPresentMode() {}
+
+// ==================== CHAT ====================
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  const overlay = document.getElementById('chatOverlay');
+  const area = document.getElementById('chatResponseArea');
+  overlay.style.display = 'block';
+  area.innerHTML = '<div class="flex items-center gap-2 text-gray-400"><span class="spinner"></span> Thinking...</div>';
+
+  const btn = document.getElementById('chatSendBtn');
+  btn.disabled = true;
+
+  try {
+    const context = buildJourneyContext();
+    const prompt = `You are an expert consumer insights and YouTube TV marketing strategist. You have deep knowledge of the World Cup 2026 consumer journey.
+
+Context:
+${context}
+
+User question: ${msg}
+
+Provide a helpful, strategic, and specific answer. Use markdown formatting. Be concise but thorough.`;
+    const response = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response" style="background:transparent; border:none; padding:0;">${marked.parse(response)}</div>`;
+    state.chatHistory.push({ q: msg, a: response });
+    saveState();
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm">Error: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+}
+
+// ==================== CUSTOM CRITERIA ====================
+function openCriteriaModal() { document.getElementById('criteriaModal').style.display = 'flex'; }
+function closeCriteriaModal() { document.getElementById('criteriaModal').style.display = 'none'; }
+
+async function generateCustomJourney() {
+  const input = document.getElementById('criteriaInput').value.trim();
+  if (!input) return;
+  const btn = document.getElementById('criteriaGenBtn');
+  const area = document.getElementById('criteriaResult');
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  btn.disabled = true;
+
+  try {
+    const context = buildJourneyContext();
+    const prompt = `You are a consumer journey strategist for YouTube TV and World Cup 2026.
+
+Here is the CURRENT consumer journey:
+${context}
+
+The user wants to modify this journey with these custom criteria:
+"${input}"
+
+Generate a MODIFIED journey. ONLY change what's meaningfully different based on the criteria. Keep the same phase structure. For each phase, output:
+- Phase name
+- Time
+- Modified behavior (only if different)
+- Modified pain points (only if different)
+- Modified emotional state (only if different)
+- Modified channels (only if different)
+- New YTTV opportunity specific to this modified persona
+
+Format as clear markdown with headers per phase. At the end, provide a "Key Differences" summary.`;
+    const response = await callGemini(prompt);
+    area.innerHTML = `<div class="gemini-response">${marked.parse(response)}</div>`;
+    state.customJourney = { criteria: input, response };
+    saveState();
+  } catch(e) {
+    area.innerHTML = `<div class="text-red-400 text-sm">Error: ${e.message}</div>`;
+  }
+  btn.innerHTML = 'Generate ✨';
+  btn.disabled = false;
+}
+
+// ==================== EXPORT JPEG ====================
+async function exportJPEG() {
+  const target = document.getElementById('slideCapture') || document.getElementById('mainContent');
+  try {
+    const canvas = await html2canvas(target, {
+      backgroundColor: '#0F0F0F',
+      scale: 2,
+      useCORS: true
+    });
+    const link = document.createElement('a');
+    link.download = 'wc2026-journey.jpg';
+    link.href = canvas.toDataURL('image/jpeg', 0.95);
+    link.click();
+  } catch(e) {
+    alert('Export failed: ' + e.message);
+  }
+}
+
+// ==================== THEME ====================
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light-mode');
+  document.getElementById('themeToggle').textContent = isLight ? '☀️' : '🌙';
+  state.lightMode = isLight;
+  saveState();
+}
+
+// ==================== INIT ====================
+function init() {
+  // Restore theme
+  if (state.lightMode) {
+    document.body.classList.add('light-mode');
+    document.getElementById('themeToggle').textContent = '☀️';
+  }
+
+  // Restore persona & stage
+  if (state.persona) currentPersona = state.persona;
+  if (state.activeStage) activeStage = state.activeStage;
+  renderPersonaBanner();
+  renderStageSelector();
+
+  renderTimeline();
+  renderBarriers();
+  renderOpportunities();
+  renderScenarios();
+  renderMedia();
+  renderPresent();
+
+  // Restore active tab
+  if (state.activeTab) {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === state.activeTab);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    const tabEl = document.getElementById('tab-' + state.activeTab);
+    if (tabEl) tabEl.style.display = 'block';
+  }
+
+  // Restore active phase
+  if (state.activePhase) {
+    selectPhase(state.activePhase);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
