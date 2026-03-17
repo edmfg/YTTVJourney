@@ -501,6 +501,136 @@ body.light-mode .comms-btn { background: rgba(255,0,0,0.06); border-color: rgba(
 body.light-mode .theme-toggle { background: rgba(0,0,0,0.06); border-color: #D1D5DB; color: #374151; }
 body.light-mode .theme-toggle:hover { color: #111; }
 
+/* Grid expand in place */
+.grid-card { position: relative; }
+.grid-card.expanded {
+  grid-column: 1 / -1;
+  border-color: rgba(255,255,255,0.3);
+  transform: none !important;
+}
+.grid-expand-detail { display: none; margin-top: 12px; }
+.grid-card.expanded .grid-expand-detail { display: block; }
+.grid-card.expanded .grid-collapse-hint { display: inline; }
+.grid-collapse-hint { display: none; }
+
+/* Compare stages */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-col { border-radius: 12px; padding: 14px; }
+.compare-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.compare-diff { background: rgba(255,215,0,0.08); border-left: 3px solid #F59E0B; padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 4px 0; font-size: 13px; }
+
+/* Search bar */
+.search-bar {
+  position: relative;
+  margin: 0 16px 8px;
+}
+.search-input {
+  width: 100%;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 10px 14px 10px 36px;
+  color: #fff;
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+}
+.search-input:focus { border-color: var(--yt-red); }
+body.light-mode .search-input { background: rgba(0,0,0,0.04); border-color: #D1D5DB; color: #111; }
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #6B7280;
+  pointer-events: none;
+}
+.search-results {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+}
+.search-result-item {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.search-result-item:hover { border-color: rgba(255,255,255,0.25); }
+.search-highlight { background: rgba(255,215,0,0.3); padding: 0 2px; border-radius: 2px; }
+
+/* Pinned responses */
+.pinned-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.pinned-chip {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(139,92,246,0.3);
+  background: rgba(139,92,246,0.1);
+  color: #C4B5FD;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.2s;
+}
+.pinned-chip:hover { border-color: rgba(139,92,246,0.6); background: rgba(139,92,246,0.2); }
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(139,92,246,0.3);
+  background: rgba(139,92,246,0.1);
+  color: #C4B5FD;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: all 0.2s;
+}
+.pin-btn:hover { background: rgba(139,92,246,0.25); }
+
+/* Sticky stage bar */
+.sticky-stage-bar {
+  position: sticky;
+  top: 45px;
+  z-index: 90;
+  background: rgba(15,15,15,0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 6px 0;
+}
+body.light-mode .sticky-stage-bar { background: rgba(255,255,255,0.95); border-bottom-color: #E5E7EB; }
+
 /* Custom criteria modal */
 .modal-overlay {
   position: fixed;
@@ -550,28 +680,52 @@ body.light-mode .theme-toggle:hover { color: #111; }
 
 <!-- ==================== JOURNEY TAB ==================== -->
 <div id="tab-journey" class="tab-content">
+  <!-- Custom Criteria -->
+  <div class="mx-4 mt-4 mb-2">
+    <button onclick="openCriteriaModal()" class="glass-sm w-full text-left hover:border-red-500 transition-colors" style="cursor:pointer;">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">🔧</span>
+        <div>
+          <h4 class="text-white font-semibold text-sm">Custom Criteria Journey</h4>
+          <p class="text-gray-500 text-xs">Generate a modified journey with custom parameters via Gemini</p>
+        </div>
+      </div>
+    </button>
+  </div>
+
   <!-- Persona Banner -->
-  <div class="glass mx-4 mt-4 mb-2" id="personaBanner" style="background: linear-gradient(135deg, rgba(255,0,0,0.12), rgba(6,95,212,0.12));">
+  <div class="glass mx-4 mb-2" id="personaBanner" style="background: linear-gradient(135deg, rgba(255,0,0,0.12), rgba(6,95,212,0.12));">
     <!-- rendered by JS -->
   </div>
 
-  <!-- Tournament Stage Selector -->
-  <div class="mx-4 mt-2 mb-1">
-    <div class="flex items-center justify-between mb-2">
+  <!-- Sticky Stage + Controls Bar -->
+  <div class="sticky-stage-bar">
+    <div class="flex items-center justify-between px-4 mb-1">
       <span class="text-xs text-gray-500 font-semibold uppercase tracking-wide">🏟️ Tournament Stage</span>
-      <span class="text-xs text-gray-600" id="stageInfo"></span>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-600" id="stageInfo"></span>
+        <button onclick="openCompareModal()" class="px-2 py-1 rounded text-xs font-semibold bg-amber-600/20 text-amber-300 hover:bg-amber-600/40 transition border border-amber-600/30" title="Compare two stages">⚖️ Compare</button>
+      </div>
     </div>
     <div class="stage-selector" id="stageSelector"></div>
-  </div>
-
-  <!-- View Toggle -->
-  <div class="flex items-center justify-between mx-4 mt-2 mb-1">
-    <span class="text-xs text-gray-500 font-semibold uppercase tracking-wide">Journey View</span>
-    <div class="view-toggle">
-      <button class="view-toggle-btn" data-view="timeline" onclick="setJourneyView('timeline')">📊 Timeline</button>
-      <button class="view-toggle-btn active" data-view="grid" onclick="setJourneyView('grid')">🔲 Grid</button>
+    <div class="flex items-center justify-between px-4 mt-1">
+      <span class="text-xs text-gray-500 font-semibold uppercase tracking-wide">Journey View</span>
+      <div class="view-toggle">
+        <button class="view-toggle-btn" data-view="timeline" onclick="setJourneyView('timeline')">📊 Timeline</button>
+        <button class="view-toggle-btn active" data-view="grid" onclick="setJourneyView('grid')">🔲 Grid</button>
+      </div>
     </div>
   </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar mt-2">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="journeySearch" placeholder="Search pain points, behaviors, channels..." oninput="handleSearch(this.value)">
+  </div>
+  <div class="search-results" id="searchResults" style="display:none;"></div>
+
+  <!-- Pinned Gemini Responses -->
+  <div class="pinned-bar" id="pinnedBar" style="display:none;"></div>
 
   <!-- Timeline View -->
   <div id="timelineView" style="display:none;">
@@ -586,18 +740,7 @@ body.light-mode .theme-toggle:hover { color: #111; }
     <div class="journey-grid" id="journeyGrid"></div>
   </div>
 
-  <!-- Custom Criteria -->
-  <div class="mx-4 mb-4">
-    <button onclick="openCriteriaModal()" class="glass-sm w-full text-left hover:border-red-500 transition-colors" style="cursor:pointer;">
-      <div class="flex items-center gap-2">
-        <span class="text-lg">🔧</span>
-        <div>
-          <h4 class="text-white font-semibold text-sm">Custom Criteria Journey</h4>
-          <p class="text-gray-500 text-xs">Generate a modified journey with custom parameters via Gemini</p>
-        </div>
-      </div>
-    </button>
-  </div>
+
 </div>
 
 <!-- ==================== BARRIERS TAB ==================== -->
@@ -643,6 +786,45 @@ body.light-mode .theme-toggle:hover { color: #111; }
       <button onclick="generateCustomJourney()" id="criteriaGenBtn" class="px-4 py-2 rounded-lg text-sm bg-red-600 text-white font-semibold hover:bg-red-700 transition">Generate ✨</button>
     </div>
     <div id="criteriaResult" class="mt-3"></div>
+  </div>
+</div>
+
+<!-- Compare Stages Modal -->
+<div class="modal-overlay" id="compareModal" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box" style="max-width:900px;">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-white text-lg font-bold">⚖️ Compare Tournament Stages</h3>
+      <button onclick="document.getElementById('compareModal').style.display='none'" class="text-gray-500 hover:text-white text-lg">&times;</button>
+    </div>
+    <div class="flex gap-3 mb-4 flex-wrap">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Stage A</label>
+        <select id="compareA" class="bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none" onchange="renderCompare()"></select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Stage B</label>
+        <select id="compareB" class="bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none" onchange="renderCompare()"></select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Phase</label>
+        <select id="comparePhase" class="bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none" onchange="renderCompare()"></select>
+      </div>
+    </div>
+    <div id="compareResult"></div>
+  </div>
+</div>
+
+<!-- Pinned Response Viewer -->
+<div class="modal-overlay" id="pinnedModal" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box" style="max-width:700px;">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-white text-lg font-bold" id="pinnedModalTitle">📌 Pinned Response</h3>
+      <div class="flex gap-2">
+        <button onclick="unpinCurrent()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-red-600/20 text-red-300 hover:bg-red-600/40 transition">🗑️ Unpin</button>
+        <button onclick="document.getElementById('pinnedModal').style.display='none'" class="text-gray-500 hover:text-white text-lg">&times;</button>
+      </div>
+    </div>
+    <div id="pinnedModalContent"></div>
   </div>
 </div>
 
@@ -834,23 +1016,43 @@ const JOURNEY_DATA = {
   barriers: [
     {
       category: '🔍 Discovery & Planning',
-      items: ["Doesn't know when games are on", 'Confusing channel distribution (FOX vs FS1 vs apps)']
+      items: [
+        { title: "Doesn't know when games are on", detail: 'With 48 teams across 3 countries and 16 host cities, the schedule is sprawling and confusing. Games kick off from 10am to 10pm ET. No single app makes it easy to answer "what\'s on right now?" without digging.' },
+        { title: 'Confusing channel distribution (FOX vs FS1 vs apps)', detail: 'Rights are split between FOX, FS1, FS2, Telemundo, and streaming exclusives. A casual fan has no idea which channel carries which match — and the answer changes daily. This creates decision paralysis at the moment of intent.' },
+        { title: 'No personalized schedule curation', detail: 'Every sports app shows the full 104-match schedule but none answers "which games should I care about today?" based on the user\'s favorite teams, group standings, or upset potential.' }
+      ]
     },
     {
       category: '📱 Access & Convenience',
-      items: ["Can't easily watch across devices", 'Workday conflicts → no seamless transition']
+      items: [
+        { title: "Can't easily watch across devices", detail: 'Cable subscribers are tethered to their living room. Their provider\'s mobile app (if it exists) is slow, buggy, and often doesn\'t carry all channels. Switching from phone to TV requires starting the search over from scratch.' },
+        { title: 'Workday conflicts → no seamless transition', detail: 'A 2pm ET kickoff means the match starts mid-workday. There\'s no legitimate way to start watching on mobile at your desk and seamlessly continue on TV when you get home — without losing your place or hitting spoilers.' },
+        { title: 'Login/authentication friction across apps', detail: 'Each streaming app requires a separate login, often with cable provider authentication (TV Everywhere). Forgotten passwords, expired sessions, and "verify your subscription" screens kill the impulse to watch.' }
+      ]
     },
     {
       category: '🧩 Fragmentation',
-      items: ['Highlights, live games, replays all in different places', 'Requires multiple apps/logins']
+      items: [
+        { title: 'Highlights, live games, replays all in different places', detail: 'Live games on FOX/FS1, highlights on YouTube/TikTok, replays on the FOX Sports app (maybe), analysis on ESPN+. The fan has to maintain 5+ apps and remember which one does what. No single destination owns the complete experience.' },
+        { title: 'Requires multiple apps/logins', detail: 'To follow the World Cup comprehensively, a fan needs: cable box (live), FOX Sports app (some streams), ESPN app (analysis), YouTube (highlights), TikTok (clips), a scores app, and group chats. That\'s 7+ touchpoints for one tournament.' },
+        { title: 'No unified "World Cup hub"', detail: 'There is no single screen where a fan can see today\'s matches, yesterday\'s results, upcoming schedule, standings, and highlights all in one place. Every interaction starts with "which app do I open for this?"' }
+      ]
     },
     {
       category: '⏰ Timing Issues',
-      items: ['Missed start → hard to catch up cleanly', 'Spoilers everywhere']
+      items: [
+        { title: 'Missed start → hard to catch up cleanly', detail: 'Arriving 20 minutes late to a match on cable means joining mid-game with no context. Most cable DVRs require pre-scheduling recordings, and rewinding live TV is clunky at best. The "start from beginning" concept barely exists on traditional TV.' },
+        { title: 'Spoilers everywhere', detail: 'Push notifications from ESPN, scores on the lock screen, trending topics on Twitter, group chat reactions — spoilers are unavoidable within seconds of a goal. There is no spoiler-safe way to time-shift World Cup viewing on traditional platforms.' },
+        { title: 'Unpredictable match length in knockouts', detail: 'Knockout matches can go to extra time and penalties, stretching from 90 min to 130+ min. Evening plans, bedtimes, and DVR schedules all break when a match runs 40 minutes over the expected end time.' }
+      ]
     },
     {
       category: '💰 Cost vs Value',
-      items: ['Already paying for TV → no motivation to switch', 'Perceived switching friction']
+      items: [
+        { title: 'Already paying for TV → no motivation to switch', detail: 'Cable subscribers pay $130-180/mo and already get FOX/FS1. The perceived marginal benefit of YTTV doesn\'t justify the hassle of switching — even if YTTV is cheaper and better. Inertia is the #1 barrier.' },
+        { title: 'Perceived switching friction', detail: '"Last time I tried to cancel cable, I was on hold for 45 minutes." The memory of past switching pain (equipment returns, early termination fees, setup hassles) creates an outsized psychological barrier, even when YTTV switching is instant.' },
+        { title: 'Fear of worse live sports experience', detail: '"What if streaming buffers during the Final?" Cable feels "reliable" for live sports. Fans worry that internet-based TV can\'t match the rock-solid reliability of a cable box — even though modern streaming often outperforms cable on quality and latency.' }
+      ]
     }
   ],
   opportunities: [
@@ -1353,23 +1555,26 @@ function renderGrid() {
   const phases = getActivePhases();
   const orderedPhases = state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
   grid.innerHTML = orderedPhases.map(phase => `
-    <div class="grid-card" style="border-top: 3px solid ${phase.color};" onclick="setJourneyView('timeline'); selectPhase('${phase.id}');">
+    <div class="grid-card" id="grid-${phase.id}" style="border-top: 3px solid ${phase.color};" onclick="toggleGridExpand('${phase.id}', event)">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-white text-sm">${phase.name}</h3>
-        <span class="text-xs px-2 py-0.5 rounded" style="background:${phase.color}20; color:${phase.color};">${phase.time}</span>
+        <div class="flex items-center gap-2">
+          <span class="grid-collapse-hint text-xs text-gray-500">click to collapse</span>
+          <span class="text-xs px-2 py-0.5 rounded" style="background:${phase.color}20; color:${phase.color};">${phase.time}</span>
+        </div>
       </div>
-      <p class="text-xs text-gray-500 mb-3">${phase.context} · ${phase.emotionalState}</p>
+      <p class="text-xs text-gray-500 mb-3">${phase.context} · <span style="color:${phase.color}">${phase.emotionalState}</span></p>
 
       <div class="mb-3">
         <div class="grid-section-title">📋 Behavior</div>
-        ${phase.behavior.slice(0, 3).map(b => `<div class="grid-item text-gray-300">${b.length > 90 ? b.substring(0, 90) + '...' : b}</div>`).join('')}
-        ${phase.behavior.length > 3 ? `<div class="text-xs text-gray-600 mt-1">+${phase.behavior.length - 3} more</div>` : ''}
+        ${phase.behavior.slice(0, 3).map(b => `<div class="grid-item text-gray-300">${b.length > 100 ? b.substring(0, 100) + '...' : b}</div>`).join('')}
+        ${phase.behavior.length > 3 ? `<div class="text-xs text-gray-600 mt-1 grid-summary-more">+${phase.behavior.length - 3} more</div>` : ''}
       </div>
 
       <div class="mb-3">
         <div class="grid-section-title">😤 Pain Points</div>
-        ${phase.painPoints.slice(0, 3).map(p => `<div class="grid-item text-red-400">${p.length > 90 ? p.substring(0, 90) + '...' : p}</div>`).join('')}
-        ${phase.painPoints.length > 3 ? `<div class="text-xs text-gray-600 mt-1">+${phase.painPoints.length - 3} more</div>` : ''}
+        ${phase.painPoints.slice(0, 3).map(p => `<div class="grid-item text-red-400">${p.length > 100 ? p.substring(0, 100) + '...' : p}</div>`).join('')}
+        ${phase.painPoints.length > 3 ? `<div class="text-xs text-gray-600 mt-1 grid-summary-more">+${phase.painPoints.length - 3} more</div>` : ''}
       </div>
 
       <div>
@@ -1380,8 +1585,97 @@ function renderGrid() {
       </div>
 
       ${state.annotations[phase.id] ? '<div class="annotation-dot" style="position:absolute;top:8px;right:8px;"></div>' : ''}
+
+      <!-- Expanded detail (hidden until expanded) -->
+      <div class="grid-expand-detail">
+        <hr style="border-color:rgba(255,255,255,0.08); margin:12px 0;">
+        <div class="mb-3">
+          <div class="grid-section-title">📋 All Behaviors</div>
+          ${phase.behavior.map(b => `<div class="glass-sm text-sm text-gray-300 mb-1">${b}</div>`).join('')}
+        </div>
+        <div class="mb-3">
+          <div class="grid-section-title">😤 All Pain Points</div>
+          ${phase.painPoints.map(p => `<div class="glass-sm text-sm text-red-300 mb-1" style="border-left:3px solid #EF4444;">${p}</div>`).join('')}
+        </div>
+        ${phase.rituals.length ? `
+        <div class="mb-3">
+          <div class="grid-section-title">🍀 Rituals</div>
+          ${phase.rituals.map(r => `<div class="glass-sm text-sm text-emerald-300 mb-1">${r}</div>`).join('')}
+        </div>` : ''}
+        <div class="flex gap-2 flex-wrap mt-3">
+          <button onclick="event.stopPropagation(); getGridInsight('${phase.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition" id="gridInsBtn-${phase.id}">✨ Get Insight</button>
+          <button onclick="event.stopPropagation(); getGridTactic('${phase.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 text-red-300 hover:bg-red-600/40 transition" id="gridTacBtn-${phase.id}">🎯 YTTV Tactic</button>
+          ${commsBtn()}
+        </div>
+        <div id="gridAi-${phase.id}" class="mt-2"></div>
+      </div>
     </div>
   `).join('');
+}
+
+function toggleGridExpand(phaseId, event) {
+  if (event.target.closest('button') || event.target.closest('.pin-btn')) return;
+  const card = document.getElementById('grid-' + phaseId);
+  card.classList.toggle('expanded');
+  if (card.classList.contains('expanded')) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+async function getGridInsight(phaseId) {
+  const phase = getActivePhases().find(p => p.id === phaseId);
+  const btn = document.getElementById('gridInsBtn-' + phaseId);
+  const area = document.getElementById('gridAi-' + phaseId);
+  btn.innerHTML = '<span class="spinner"></span> Thinking...'; btn.disabled = true;
+  try {
+    const stageCtx = TOURNAMENT_STAGES[activeStage];
+    const prompt = `You are a consumer insights strategist for YouTube TV analyzing the World Cup 2026 consumer journey.
+
+Tournament stage: ${stageCtx.name} (${stageCtx.dates}, ${stageCtx.matchesPerDay}, intensity: ${stageCtx.intensity})
+
+For the "${phase.name}" phase (${phase.time}, ${phase.context}):
+- Behavior: ${phase.behavior.join('; ')}
+- Pain Points: ${phase.painPoints.join('; ')}
+- Emotional State: ${phase.emotionalState}
+- Channels: ${phase.channels.join(', ')}
+
+Provide 3 key insights for this specific tournament stage + phase combination. Focus on what YouTube TV can uniquely solve. Be specific, actionable, and strategic. Format with markdown.`;
+    const response = await callGemini(prompt);
+    const html = marked.parse(response);
+    area.innerHTML = `<div class="gemini-response mt-2">${html}</div>
+      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinResponse('${phase.name} Insight (${stageCtx.name})', \`${html.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin</button>`;
+  } catch(e) { area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`; }
+  btn.innerHTML = '✨ Get Insight'; btn.disabled = false;
+}
+
+async function getGridTactic(phaseId) {
+  const phase = getActivePhases().find(p => p.id === phaseId);
+  const btn = document.getElementById('gridTacBtn-' + phaseId);
+  const area = document.getElementById('gridAi-' + phaseId);
+  btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
+  try {
+    const stageCtx = TOURNAMENT_STAGES[activeStage];
+    const prompt = `You are a YouTube TV marketing strategist for World Cup 2026.
+
+Tournament stage: ${stageCtx.name} (${stageCtx.dates}, intensity: ${stageCtx.intensity})
+
+For the "${phase.name}" consumer phase (${phase.time}):
+- Current pain points: ${phase.painPoints.join('; ')}
+- Channels they're using: ${phase.channels.join(', ')}
+- Emotional state: ${phase.emotionalState}
+
+Generate a specific, concrete YouTube TV tactic that addresses these pain points during this phase AT THIS TOURNAMENT STAGE. Include:
+1. Tactic name
+2. What it does
+3. Why it wins vs current setup
+4. Messaging angle
+Be bold and specific. Markdown format.`;
+    const response = await callGemini(prompt);
+    const html = marked.parse(response);
+    area.innerHTML = `<div class="gemini-response mt-2">${html}</div>
+      <button class="pin-btn mt-2" onclick="event.stopPropagation(); pinResponse('${phase.name} Tactic (${stageCtx.name})', \`${html.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin</button>`;
+  } catch(e) { area.innerHTML = `<div class="text-red-400 text-sm mt-2">Error: ${e.message}</div>`; }
+  btn.innerHTML = '🎯 YTTV Tactic'; btn.disabled = false;
 }
 
 // ==================== PERSONA RANDOMIZER ====================
@@ -1724,7 +2018,15 @@ function renderBarriers() {
           <button onclick="getBarrierInsight(${i})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition" id="barrierInsBtn-${i}">✨ Insight</button>
         </div>
         <div class="space-y-2" id="barrierItems-${i}">
-          ${b.items.map(item => `<div class="glass-sm text-sm text-red-300 flex items-start gap-2"><span class="drag-handle">⠿</span><span>${item}</span></div>`).join('')}
+          ${b.items.map(item => `
+            <div class="glass-sm flex items-start gap-2">
+              <span class="drag-handle">⠿</span>
+              <div>
+                <h4 class="text-sm font-bold text-red-300 mb-1">${item.title}</h4>
+                <p class="text-xs text-gray-400 leading-relaxed">${item.detail}</p>
+              </div>
+            </div>
+          `).join('')}
         </div>
         <div id="barrierInsight-${i}"></div>
       </div>
@@ -1743,7 +2045,7 @@ async function getBarrierInsight(idx) {
     const prompt = `As a YouTube TV strategist for World Cup 2026, analyze this barrier category for cable subscribers:
 
 Category: ${b.category}
-Specific barriers: ${b.items.join('; ')}
+Specific barriers: ${b.items.map(it => it.title + ': ' + it.detail).join('; ')}
 
 Provide: 1) Why this barrier is particularly acute during World Cup, 2) How YouTube TV specifically solves it, 3) A compelling one-liner pitch. Use markdown.`;
     const res = await callGemini(prompt);
@@ -1999,7 +2301,7 @@ const slides = [
       ${JOURNEY_DATA.barriers.map(b => `
         <div class="barrier-card">
           <h4 class="font-bold text-white text-sm mb-2">${b.category}</h4>
-          ${b.items.map(it => `<p class="text-sm text-red-300 mb-1">• ${it}</p>`).join('')}
+          ${b.items.map(it => `<p class="text-sm text-red-300 mb-1">• ${it.title}</p>`).join('')}
         </div>
       `).join('')}
     </div>`
@@ -2156,7 +2458,10 @@ User question: ${msg}
 
 Provide a helpful, strategic, and specific answer. Use markdown formatting. Be concise but thorough.`;
     const response = await callGemini(prompt);
-    area.innerHTML = `<div class="gemini-response" style="background:transparent; border:none; padding:0;">${marked.parse(response)}</div>`;
+    const renderedHtml = marked.parse(response);
+    const shortTitle = msg.length > 40 ? msg.substring(0, 40) + '...' : msg;
+    area.innerHTML = `<div class="gemini-response" style="background:transparent; border:none; padding:0;">${renderedHtml}</div>
+      <button class="pin-btn mt-2" onclick="pinResponse('Chat: ${shortTitle.replace(/'/g, "\\'")}', \`${renderedHtml.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)">📌 Pin this response</button>`;
     state.chatHistory.push({ q: msg, a: response });
     saveState();
   } catch(e) {
@@ -2226,6 +2531,211 @@ async function exportJPEG() {
   }
 }
 
+// ==================== SEARCH ====================
+function handleSearch(query) {
+  const container = document.getElementById('searchResults');
+  const gridView = document.getElementById('gridView');
+  const timelineView = document.getElementById('timelineView');
+
+  if (!query || query.length < 2) {
+    container.style.display = 'none';
+    if (journeyView === 'grid') gridView.style.display = 'block';
+    else timelineView.style.display = 'block';
+    return;
+  }
+
+  gridView.style.display = 'none';
+  timelineView.style.display = 'none';
+  container.style.display = 'block';
+
+  const q = query.toLowerCase();
+  const phases = getActivePhases();
+  const results = [];
+
+  phases.forEach(phase => {
+    phase.behavior.forEach(b => {
+      if (b.toLowerCase().includes(q)) results.push({ phase, type: '📋 Behavior', text: b });
+    });
+    phase.painPoints.forEach(p => {
+      if (p.toLowerCase().includes(q)) results.push({ phase, type: '😤 Pain Point', text: p });
+    });
+    phase.channels.forEach(c => {
+      if (c.toLowerCase().includes(q)) results.push({ phase, type: '📡 Channel', text: c });
+    });
+    if (phase.emotionalState.toLowerCase().includes(q)) {
+      results.push({ phase, type: '💭 Emotion', text: phase.emotionalState });
+    }
+    phase.rituals.forEach(r => {
+      if (r.toLowerCase().includes(q)) results.push({ phase, type: '🍀 Ritual', text: r });
+    });
+  });
+
+  if (results.length === 0) {
+    container.innerHTML = `<div class="text-center text-gray-500 py-8">No results for "${query}"</div>`;
+    return;
+  }
+
+  const esc = s => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const highlight = (text) => {
+    const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    return esc(text).replace(regex, '<span class="search-highlight">$1</span>');
+  };
+
+  container.innerHTML = `<div class="text-xs text-gray-500 mb-2">${results.length} result${results.length !== 1 ? 's' : ''} across ${new Set(results.map(r => r.phase.id)).size} phases</div>` +
+    results.map(r => `
+      <div class="search-result-item" onclick="document.getElementById('journeySearch').value=''; handleSearch(''); setJourneyView('timeline'); selectPhase('${r.phase.id}');">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-xs font-semibold" style="color:${r.phase.color}">${r.phase.name}</span>
+          <span class="chip text-xs">${r.type}</span>
+        </div>
+        <p class="text-sm text-gray-300">${highlight(r.text)}</p>
+      </div>
+    `).join('');
+}
+
+// ==================== COMPARE STAGES ====================
+function openCompareModal() {
+  const modal = document.getElementById('compareModal');
+  const selA = document.getElementById('compareA');
+  const selB = document.getElementById('compareB');
+  const selP = document.getElementById('comparePhase');
+
+  const stageOpts = Object.values(TOURNAMENT_STAGES).map(s =>
+    `<option value="${s.id}">${s.name}</option>`
+  ).join('');
+
+  selA.innerHTML = stageOpts;
+  selB.innerHTML = stageOpts;
+  selA.value = 'group';
+  selB.value = 'final';
+
+  selP.innerHTML = '<option value="all">All Phases</option>' +
+    JOURNEY_DATA.phases.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+  modal.style.display = 'flex';
+  renderCompare();
+}
+
+function getPhaseForStage(phaseId, stageId) {
+  const base = JOURNEY_DATA.phases.find(p => p.id === phaseId);
+  if (!base) return null;
+  const stage = TOURNAMENT_STAGES[stageId];
+  if (!stage) return base;
+  const override = stage.overrides[phaseId];
+  if (!override) return base;
+  return {
+    ...base,
+    emotionalState: override.emotionalState || base.emotionalState,
+    behavior: [...base.behavior, ...(override.behaviorAdd || [])],
+    painPoints: [...base.painPoints, ...(override.painPointsAdd || [])],
+  };
+}
+
+function renderCompare() {
+  const stageAId = document.getElementById('compareA').value;
+  const stageBId = document.getElementById('compareB').value;
+  const phaseFilter = document.getElementById('comparePhase').value;
+  const container = document.getElementById('compareResult');
+
+  const stageA = TOURNAMENT_STAGES[stageAId];
+  const stageB = TOURNAMENT_STAGES[stageBId];
+  const phaseIds = phaseFilter === 'all' ? JOURNEY_DATA.phases.map(p => p.id) : [phaseFilter];
+
+  let html = '';
+  phaseIds.forEach(pid => {
+    const pA = getPhaseForStage(pid, stageAId);
+    const pB = getPhaseForStage(pid, stageBId);
+    if (!pA || !pB) return;
+
+    const emotionDiff = pA.emotionalState !== pB.emotionalState;
+    const uniqueBehaviorA = pA.behavior.filter(b => !pB.behavior.includes(b));
+    const uniqueBehaviorB = pB.behavior.filter(b => !pA.behavior.includes(b));
+    const uniquePainA = pA.painPoints.filter(p => !pB.painPoints.includes(p));
+    const uniquePainB = pB.painPoints.filter(p => !pA.painPoints.includes(p));
+    const hasDiffs = emotionDiff || uniqueBehaviorA.length || uniqueBehaviorB.length || uniquePainA.length || uniquePainB.length;
+
+    html += `
+      <div class="glass mb-4" style="border-top:3px solid ${pA.color};">
+        <h4 class="font-bold text-white text-sm mb-3">${pA.name} · ${pA.time}</h4>
+        ${!hasDiffs ? '<p class="text-xs text-gray-500 italic">No differences for this phase</p>' : `
+          ${emotionDiff ? `
+            <div class="grid-section-title mb-1">💭 Emotional State</div>
+            <div class="compare-grid mb-3">
+              <div class="compare-diff"><span class="compare-label" style="background:rgba(220,38,38,0.15); color:#FCA5A5;">${stageA.name}</span><br>${pA.emotionalState}</div>
+              <div class="compare-diff"><span class="compare-label" style="background:rgba(59,130,246,0.15); color:#93C5FD;">${stageB.name}</span><br>${pB.emotionalState}</div>
+            </div>
+          ` : ''}
+          ${(uniqueBehaviorA.length || uniqueBehaviorB.length) ? `
+            <div class="grid-section-title mb-1">📋 Unique Behaviors</div>
+            <div class="compare-grid mb-3">
+              <div>
+                <span class="compare-label" style="background:rgba(220,38,38,0.15); color:#FCA5A5;">${stageA.name}</span>
+                ${uniqueBehaviorA.length ? uniqueBehaviorA.map(b => `<div class="compare-diff text-gray-300">${b}</div>`).join('') : '<p class="text-xs text-gray-600 mt-1">Same as other stage</p>'}
+              </div>
+              <div>
+                <span class="compare-label" style="background:rgba(59,130,246,0.15); color:#93C5FD;">${stageB.name}</span>
+                ${uniqueBehaviorB.length ? uniqueBehaviorB.map(b => `<div class="compare-diff text-gray-300">${b}</div>`).join('') : '<p class="text-xs text-gray-600 mt-1">Same as other stage</p>'}
+              </div>
+            </div>
+          ` : ''}
+          ${(uniquePainA.length || uniquePainB.length) ? `
+            <div class="grid-section-title mb-1">😤 Unique Pain Points</div>
+            <div class="compare-grid mb-3">
+              <div>
+                <span class="compare-label" style="background:rgba(220,38,38,0.15); color:#FCA5A5;">${stageA.name}</span>
+                ${uniquePainA.length ? uniquePainA.map(p => `<div class="compare-diff text-red-300">${p}</div>`).join('') : '<p class="text-xs text-gray-600 mt-1">Same as other stage</p>'}
+              </div>
+              <div>
+                <span class="compare-label" style="background:rgba(59,130,246,0.15); color:#93C5FD;">${stageB.name}</span>
+                ${uniquePainB.length ? uniquePainB.map(p => `<div class="compare-diff text-red-300">${p}</div>`).join('') : '<p class="text-xs text-gray-600 mt-1">Same as other stage</p>'}
+              </div>
+            </div>
+          ` : ''}
+        `}
+      </div>
+    `;
+  });
+
+  container.innerHTML = html || '<p class="text-gray-500 text-center py-4">Select two different stages to compare</p>';
+}
+
+// ==================== PINNED RESPONSES ====================
+let viewingPinIdx = -1;
+
+function renderPinnedBar() {
+  const bar = document.getElementById('pinnedBar');
+  const pins = state.pinnedResponses || [];
+  if (pins.length === 0) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  bar.innerHTML = `<span class="text-xs text-gray-600 flex-shrink-0 self-center mr-1">📌</span>` +
+    pins.map((p, i) => `<div class="pinned-chip" onclick="viewPinned(${i})" title="${p.title}">${p.title}</div>`).join('');
+}
+
+function pinResponse(title, html) {
+  if (!state.pinnedResponses) state.pinnedResponses = [];
+  state.pinnedResponses.push({ title, html, timestamp: Date.now() });
+  saveState();
+  renderPinnedBar();
+}
+
+function viewPinned(idx) {
+  const pins = state.pinnedResponses || [];
+  if (!pins[idx]) return;
+  viewingPinIdx = idx;
+  document.getElementById('pinnedModalTitle').textContent = `📌 ${pins[idx].title}`;
+  document.getElementById('pinnedModalContent').innerHTML = `<div class="gemini-response" style="background:transparent;border:none;padding:0;">${pins[idx].html}</div>`;
+  document.getElementById('pinnedModal').style.display = 'flex';
+}
+
+function unpinCurrent() {
+  if (viewingPinIdx < 0) return;
+  state.pinnedResponses.splice(viewingPinIdx, 1);
+  saveState();
+  renderPinnedBar();
+  document.getElementById('pinnedModal').style.display = 'none';
+  viewingPinIdx = -1;
+}
+
 // ==================== THEME ====================
 function toggleTheme() {
   const isLight = document.body.classList.toggle('light-mode');
@@ -2248,6 +2758,7 @@ function init() {
   renderPersonaBanner();
   renderStageSelector();
 
+  renderPinnedBar();
   renderTimeline();
   renderGrid();
   renderBarriers();
