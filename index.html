@@ -497,6 +497,58 @@ body.light-mode .comms-btn { background: rgba(255,0,0,0.06); border-color: rgba(
   transition: all 0.2s;
   backdrop-filter: blur(12px);
 }
+
+/* Simple mode toggle */
+.simple-toggle {
+  position: fixed;
+  top: 12px;
+  right: 56px;
+  z-index: 150;
+  height: 36px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: #9CA3AF;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Space Grotesk', sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  transition: all 0.2s;
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+.simple-toggle:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+.simple-toggle.active { background: linear-gradient(135deg, #065FD4, #3B82F6); color: #fff; border-color: #065FD4; }
+body.light-mode .simple-toggle { background: rgba(255,255,255,0.85); border-color: #D1D5DB; color: #6B7280; }
+body.light-mode .simple-toggle.active { background: linear-gradient(135deg, #065FD4, #3B82F6); color: #fff; border-color: #065FD4; }
+
+/* Simple mode theme cards */
+.theme-group {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.theme-group-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.theme-channel-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+body.light-mode .theme-channel-map { border-top-color: #E5E7EB; }
 .theme-toggle:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
 body.light-mode .theme-toggle { background: rgba(0,0,0,0.06); border-color: #D1D5DB; color: #374151; }
 body.light-mode .theme-toggle:hover { color: #111; }
@@ -658,6 +710,8 @@ body.light-mode .sticky-stage-bar { background: rgba(255,255,255,0.95); border-b
 
 <!-- Theme Toggle -->
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+<!-- Simple Mode Toggle -->
+<button class="simple-toggle" id="simpleToggle" onclick="toggleSimpleMode()" title="Toggle simple/detailed view">📋 Detailed</button>
 
 <!-- App Header -->
 <div class="app-header">
@@ -1145,6 +1199,220 @@ function saveState() {
 }
 loadState();
 
+// ==================== SIMPLE MODE ====================
+let simpleMode = state.simpleMode || false;
+
+// Grouped phases for simple mode: merge 6 phases into 3
+function getSimplePhases() {
+  const phases = getActivePhases();
+  const find = id => phases.find(p => p.id === id);
+
+  const morning = find('morning');
+  const midday = find('midday');
+  const during = find('during');
+  const postgame = find('postgame');
+  const latenight = find('latenight');
+  const nonmatch = find('nonmatch');
+
+  return [
+    {
+      id: 'pre-match',
+      name: '🌅 Pre-Match',
+      time: '7 AM – 3 PM',
+      label: 'Before Match',
+      cssClass: 'phase-morning',
+      color: '#F59E0B',
+      behavior: [
+        'Checks scores and scrolls highlights on phone during commute',
+        'Scans group chats and social feeds to see what friends are buzzing about',
+        'Sneaks score checks at work — Google, push alerts, Twitter as live ticker'
+      ],
+      channels: ['Podcasts', 'TikTok / Instagram', 'Push notifications', 'Google search', 'Messaging apps'],
+      painPoints: [
+        'No single source for "what\'s on today" — schedule is confusing across time zones and channels',
+        'Can\'t watch live at work and has no way to catch up cleanly mid-match'
+      ],
+      emotionalState: 'FOMO, distracted',
+      context: 'Commute → Work',
+      rituals: ['Wears lucky jersey if their team plays later']
+    },
+    {
+      id: 'during-match',
+      name: '🔴 During Match',
+      time: '3–10 PM',
+      label: 'During Match',
+      cssClass: 'phase-during',
+      color: '#EF4444',
+      behavior: [
+        'Rushes home to catch kickoff — often arrives late and misses the start',
+        'Flips between channels trying to find the right one, uses phone as second screen',
+        'Tries to watch multiple overlapping games — clunky split-screen workarounds'
+      ],
+      channels: ['Cable / Hulu Live / Fubo', 'Smart TV apps', 'Twitter / Reddit (second screen)', 'Group chats'],
+      painPoints: [
+        'Channel confusion — FOX vs FS1 vs FS2, which one has which game?',
+        'No start-from-beginning on cable — missed the first 20 min including a goal',
+        'Spoilers unavoidable when time-shifting; no multiview for simultaneous games'
+      ],
+      emotionalState: 'Engaged, social',
+      context: 'Prime viewing window',
+      rituals: ['Sits in same spot for "luck"', 'Doesn\'t move during penalty kicks']
+    },
+    {
+      id: 'post-match',
+      name: '🏆 Post-Match',
+      time: 'After final whistle → Late night',
+      label: 'After Match',
+      cssClass: 'phase-postgame',
+      color: '#8B5CF6',
+      behavior: [
+        'Rewatches highlights and shares clips/memes in group chats',
+        'Debates hot takes on Twitter/Reddit, checks updated bracket',
+        'Previews next day\'s matches and sets (or forgets) DVR recordings'
+      ],
+      channels: ['YouTube highlights', 'TikTok edits', 'Twitter/X reactions', 'Sports apps', 'Reddit'],
+      painPoints: [
+        'Highlights scattered across 5+ platforms — no single destination for replays + analysis',
+        'Hard to plan next-day viewing; DVR management is manual and unreliable'
+      ],
+      emotionalState: 'Reflective, winding down',
+      context: 'Post-game → Bed',
+      rituals: []
+    }
+  ];
+}
+
+// Behavior themes → media channel mapping for simple mode
+const BEHAVIOR_THEMES = [
+  {
+    theme: '📱 Score Checking & Catching Up',
+    icon: '📱',
+    color: '#F59E0B',
+    behaviors: [
+      'Checking overnight scores and scanning push alerts',
+      'Piecing together what happened via podcasts, social clips, group chats'
+    ],
+    channels: ['Push notifications', 'ESPN / Bleacher Report apps', 'Podcasts', 'Google search'],
+    phase: 'Pre-Match'
+  },
+  {
+    theme: '📲 Social & Second Screen',
+    icon: '📲',
+    color: '#3B82F6',
+    behaviors: [
+      'Group chat buzzing with reactions, memes, live commentary',
+      'Twitter/Reddit as real-time score ticker and debate forum'
+    ],
+    channels: ['iMessage / WhatsApp', 'Twitter/X', 'Reddit', 'TikTok / Instagram'],
+    phase: 'All Phases'
+  },
+  {
+    theme: '📺 Live Viewing',
+    icon: '📺',
+    color: '#EF4444',
+    behaviors: [
+      'Flipping channels to find the right game, using phone while watching',
+      'Toggling between simultaneous matches with clunky workarounds'
+    ],
+    channels: ['Cable box / Hulu Live / Fubo', 'Smart TV apps', 'Food delivery apps'],
+    phase: 'During Match'
+  },
+  {
+    theme: '🔄 Replay & Highlights',
+    icon: '🔄',
+    color: '#8B5CF6',
+    behaviors: [
+      'Rewatching key goals even after seeing the game live',
+      'Searching for full replays, condensed recaps, alternate angles'
+    ],
+    channels: ['YouTube', 'TikTok edits', 'ESPN / FOX Sports', 'Sports apps'],
+    phase: 'Post-Match'
+  },
+  {
+    theme: '📅 Planning & Scheduling',
+    icon: '📅',
+    color: '#10B981',
+    behaviors: [
+      'Figuring out what\'s on tomorrow — schedule, time zones, which channel',
+      'Setting DVR, alarms, coordinating watch parties with friends'
+    ],
+    channels: ['Sports apps', 'Google Calendar', 'Group chats', 'Betting apps'],
+    phase: 'Pre & Post Match'
+  }
+];
+
+function toggleSimpleMode() {
+  simpleMode = !simpleMode;
+  state.simpleMode = simpleMode;
+  saveState();
+  const btn = document.getElementById('simpleToggle');
+  btn.textContent = simpleMode ? '⚡ Simple' : '📋 Detailed';
+  btn.classList.toggle('active', simpleMode);
+  // Re-render everything
+  renderGrid();
+  renderTimeline();
+  renderBarriers();
+  renderOpportunities();
+  renderScenarios();
+  renderMedia();
+  renderPresent();
+  // Clear phase detail
+  if (journeyView === 'timeline') {
+    document.getElementById('journeyDetail').innerHTML = '<p class="text-gray-500 text-center py-12">👆 Select a phase above to explore the journey</p>';
+  }
+}
+
+function getSimpleBarriers() {
+  return [
+    {
+      category: '🔍 Discovery & Access',
+      items: [
+        { title: "Can't find what's on or where", detail: 'Schedule is confusing, channel rights are fragmented, and there\'s no personalized "your games today" view.' },
+        { title: 'No seamless cross-device experience', detail: 'Can\'t start on phone at work and continue on TV at home without losing your place.' }
+      ]
+    },
+    {
+      category: '⏰ Timing & Spoilers',
+      items: [
+        { title: 'Miss the start, lose the experience', detail: 'No start-from-beginning on cable. DVR requires pre-scheduling. Spoilers are everywhere.' },
+        { title: 'Overlapping games force a choice', detail: 'No multiview on cable — pick one game or deal with clunky split-screen hacks.' }
+      ]
+    },
+    {
+      category: '💰 Switching Inertia',
+      items: [
+        { title: 'Already paying — why switch?', detail: 'Cable costs $130-180/mo but "works fine." Memory of past switching pain creates outsized psychological barrier.' }
+      ]
+    }
+  ];
+}
+
+function getSimpleOpportunities() {
+  return [
+    {
+      phase: '🌅 Pre-Match',
+      color: '#F59E0B',
+      items: [
+        { title: 'Personalized "Your World Cup Today" hub', detail: 'Morning card showing your teams, today\'s matches, one-tap reminders, and smart notifications.' }
+      ]
+    },
+    {
+      phase: '🔴 During Match',
+      color: '#EF4444',
+      items: [
+        { title: 'Start from beginning + Multiview', detail: 'Never miss a moment — rewind live TV instantly, watch up to 4 games at once, switch devices seamlessly.' }
+      ]
+    },
+    {
+      phase: '🏆 After Match',
+      color: '#8B5CF6',
+      items: [
+        { title: 'Auto-record everything + instant replays', detail: 'Unlimited DVR records all 104 games. Highlights, replays, and analysis in one place — no app-hopping.' }
+      ]
+    }
+  ];
+}
+
 // ==================== TOURNAMENT STAGES ====================
 const TOURNAMENT_STAGES = {
   group: {
@@ -1552,6 +1820,62 @@ function setJourneyView(view) {
 
 function renderGrid() {
   const grid = document.getElementById('journeyGrid');
+
+  if (simpleMode) {
+    const simplePhases = getSimplePhases();
+    // Render grouped phase cards + behavior themes section
+    grid.innerHTML = simplePhases.map(phase => `
+      <div class="grid-card" id="grid-${phase.id}" style="border-top: 3px solid ${phase.color};" onclick="toggleGridExpand('${phase.id}', event)">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-white text-sm">${phase.name}</h3>
+          <span class="text-xs px-2 py-0.5 rounded" style="background:${phase.color}20; color:${phase.color};">${phase.time}</span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3">${phase.context} · <span style="color:${phase.color}">${phase.emotionalState}</span></p>
+        <div class="mb-3">
+          <div class="grid-section-title">📋 Key Behaviors</div>
+          ${phase.behavior.map(b => `<div class="grid-item text-gray-300">${b}</div>`).join('')}
+        </div>
+        <div class="mb-3">
+          <div class="grid-section-title">😤 Top Pain Points</div>
+          ${phase.painPoints.map(p => `<div class="grid-item text-red-400">${p}</div>`).join('')}
+        </div>
+        <div>
+          <div class="grid-section-title">📡 Channels</div>
+          <div class="flex flex-wrap gap-1">
+            ${phase.channels.map(c => `<span class="chip text-xs">${c}</span>`).join('')}
+          </div>
+        </div>
+        ${phase.rituals.length ? `
+        <div class="mt-3">
+          <div class="grid-section-title">🍀 Rituals</div>
+          ${phase.rituals.map(r => `<div class="grid-item text-emerald-300">${r}</div>`).join('')}
+        </div>` : ''}
+      </div>
+    `).join('') + `
+      <div class="grid-card" style="border-top: 3px solid #065FD4; grid-column: 1 / -1;">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-white text-base">🎯 Behavior Themes → Media Channels</h3>
+          <span class="text-xs px-2 py-0.5 rounded" style="background:rgba(6,95,212,0.2); color:#93C5FD;">All behaviors grouped by theme</span>
+        </div>
+        <div class="space-y-3">
+          ${BEHAVIOR_THEMES.map(t => `
+            <div class="theme-group" style="border-left: 3px solid ${t.color};">
+              <div class="flex items-center justify-between">
+                <div class="theme-group-title" style="color:${t.color};">${t.theme}</div>
+                <span class="chip text-xs" style="background:${t.color}15; color:${t.color}; border:1px solid ${t.color}30;">${t.phase}</span>
+              </div>
+              ${t.behaviors.map(b => `<div class="text-sm text-gray-300 mt-1">• ${b}</div>`).join('')}
+              <div class="theme-channel-map">
+                ${t.channels.map(c => `<span class="chip text-xs" style="border:1px solid ${t.color}40; color:${t.color};">${c}</span>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   const phases = getActivePhases();
   const orderedPhases = state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
   grid.innerHTML = orderedPhases.map(phase => `
@@ -1819,8 +2143,8 @@ function resetPersona() {
 function renderTimeline() {
   const track = document.getElementById('timelineTrack');
   track.innerHTML = '';
-  const phases = getActivePhases();
-  const orderedPhases = state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
+  const phases = simpleMode ? getSimplePhases() : getActivePhases();
+  const orderedPhases = simpleMode ? phases : state.phaseOrder.map(id => phases.find(p => p.id === id)).filter(Boolean);
 
   orderedPhases.forEach((phase, i) => {
     if (i > 0) {
@@ -1869,7 +2193,8 @@ function selectPhase(phaseId) {
 }
 
 function renderPhaseDetail(phaseId) {
-  const phase = getActivePhases().find(p => p.id === phaseId);
+  const phases = simpleMode ? getSimplePhases() : getActivePhases();
+  const phase = phases.find(p => p.id === phaseId);
   if (!phase) return;
   const panel = document.getElementById('journeyDetail');
   const annotation = state.annotations[phaseId] || '';
@@ -2018,12 +2343,13 @@ Be bold and specific. Use markdown formatting.`;
 // ==================== BARRIERS TAB ====================
 function renderBarriers() {
   const container = document.getElementById('barriersContent');
+  const barriers = simpleMode ? getSimpleBarriers() : JOURNEY_DATA.barriers;
   container.innerHTML = `
     <div class="glass mb-4" style="border-left:4px solid #EF4444;">
       <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">🚧 Key Barriers & Frustrations</h2>${commsBtn()}</div>
-      <p class="text-sm text-gray-400">What's stopping Alex from switching — and where friction compounds.</p>
+      <p class="text-sm text-gray-400">${simpleMode ? 'Top barriers preventing cable subscribers from switching.' : "What's stopping Alex from switching — and where friction compounds."}</p>
     </div>
-    ${JOURNEY_DATA.barriers.map((b, i) => `
+    ${barriers.map((b, i) => `
       <div class="barrier-card">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-base font-bold text-white">${b.category}</h3>
@@ -2044,11 +2370,12 @@ function renderBarriers() {
       </div>
     `).join('')}
   `;
-  JOURNEY_DATA.barriers.forEach((_, i) => initSortable(`barrierItems-${i}`));
+  barriers.forEach((_, i) => initSortable(`barrierItems-${i}`));
 }
 
 async function getBarrierInsight(idx) {
-  const b = JOURNEY_DATA.barriers[idx];
+  const barriers = simpleMode ? getSimpleBarriers() : JOURNEY_DATA.barriers;
+  const b = barriers[idx];
   const btn = document.getElementById(`barrierInsBtn-${idx}`);
   const area = document.getElementById(`barrierInsight-${idx}`);
   btn.innerHTML = '<span class="spinner"></span>';
@@ -2072,13 +2399,14 @@ Provide: 1) Why this barrier is particularly acute during World Cup, 2) How YouT
 // ==================== OPPORTUNITIES TAB ====================
 function renderOpportunities() {
   const container = document.getElementById('opportunitiesContent');
+  const opps = simpleMode ? getSimpleOpportunities() : JOURNEY_DATA.opportunities;
   container.innerHTML = `
     <div class="glass mb-4" style="border-left:4px solid #10B981;">
       <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">🎯 YouTube TV Opportunity Mapping</h2>${commsBtn()}</div>
-      <p class="text-sm text-gray-400">Where YouTube TV can win across the consumer journey.</p>
+      <p class="text-sm text-gray-400">${simpleMode ? 'Top YTTV advantages by journey phase.' : 'Where YouTube TV can win across the consumer journey.'}</p>
       <p class="text-base font-semibold text-emerald-300 mt-2">${JOURNEY_DATA.strategicImplication}</p>
     </div>
-    ${JOURNEY_DATA.opportunities.map((o, oi) => `
+    ${opps.map((o, oi) => `
       <div class="opp-card">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-base font-bold" style="color:${o.color}">${o.phase}</h3>
@@ -2107,7 +2435,8 @@ function renderOpportunities() {
 }
 
 async function buildOnIdea(oi, ii) {
-  const opp = JOURNEY_DATA.opportunities[oi];
+  const opps = simpleMode ? getSimpleOpportunities() : JOURNEY_DATA.opportunities;
+  const opp = opps[oi];
   const item = opp.items[ii];
   const btn = document.getElementById(`buildBtn-${oi}-${ii}`);
   const area = document.getElementById(`buildResult-${oi}-${ii}`);
@@ -2142,7 +2471,8 @@ Be vivid, specific, and actionable. Markdown format.`;
 }
 
 async function getOppTactic(idx) {
-  const o = JOURNEY_DATA.opportunities[idx];
+  const opps = simpleMode ? getSimpleOpportunities() : JOURNEY_DATA.opportunities;
+  const o = opps[idx];
   const btn = document.getElementById(`oppBtn-${idx}`);
   const area = document.getElementById(`oppTactic-${idx}`);
   btn.innerHTML = '<span class="spinner"></span>';
@@ -2169,7 +2499,7 @@ function renderScenarios() {
   container.innerHTML = `
     <div class="glass mb-4" style="border-left:4px solid #8B5CF6;">
       <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">👤 Scenario Variations</h2>${commsBtn()}</div>
-      <p class="text-sm text-gray-400">How the journey changes for different consumer segments.</p>
+      <p class="text-sm text-gray-400">${simpleMode ? 'Three key persona variations and what converts them.' : 'How the journey changes for different consumer segments.'}</p>
     </div>
     ${JOURNEY_DATA.scenarios.map((s, i) => `
       <div class="glass">
@@ -2213,6 +2543,37 @@ Provide: 1) A day-in-the-life match day scenario, 2) Their top 3 frustrations, 3
 // ==================== MEDIA STRATEGY TAB ====================
 function renderMedia() {
   const container = document.getElementById('mediaContent');
+
+  if (simpleMode) {
+    container.innerHTML = `
+      <div class="glass mb-4" style="border-left:4px solid #065FD4;">
+        <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">📡 Behavior Themes → Media Channels</h2>${commsBtn()}</div>
+        <p class="text-sm text-gray-400">Key consumer behaviors grouped by theme and matched to optimal media touchpoints.</p>
+      </div>
+      <div class="space-y-3">
+        ${BEHAVIOR_THEMES.map((t, i) => `
+          <div class="glass" style="border-left: 3px solid ${t.color};">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-bold" style="color:${t.color};">${t.theme}</h3>
+              <div class="flex items-center gap-2">
+                <span class="chip text-xs" style="background:${t.color}15; color:${t.color}; border:1px solid ${t.color}30;">${t.phase}</span>
+                <button onclick="getMediaPlan(${i})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600/20 text-sky-300 hover:bg-sky-600/40 transition" id="mediaBtn-${i}">📋 Plan</button>
+              </div>
+            </div>
+            <div class="mb-3">
+              ${t.behaviors.map(b => `<div class="text-sm text-gray-300 mb-1">• ${b}</div>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-2" style="padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+              ${t.channels.map(c => `<span class="chip" style="border:1px solid ${t.color}40; color:${t.color};">${c}</span>`).join('')}
+            </div>
+            <div id="mediaPlan-${i}"></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    return;
+  }
+
   container.innerHTML = `
     <div class="glass mb-4" style="border-left:4px solid #065FD4;">
       <div class="flex items-center justify-between mb-1"><h2 class="text-xl font-bold text-white">📡 Media Channel Strategy</h2>${commsBtn()}</div>
@@ -2236,16 +2597,19 @@ function renderMedia() {
 }
 
 async function getMediaPlan(idx) {
-  const m = JOURNEY_DATA.mediaStrategy[idx];
+  const mediaSource = simpleMode ? BEHAVIOR_THEMES : JOURNEY_DATA.mediaStrategy;
+  const m = mediaSource[idx];
   const btn = document.getElementById(`mediaBtn-${idx}`);
   const area = document.getElementById(`mediaPlan-${idx}`);
   btn.innerHTML = '<span class="spinner"></span>';
   btn.disabled = true;
   try {
+    const moment = simpleMode ? m.theme : m.moment;
+    const channels = m.channels;
     const prompt = `As a media planner for YouTube TV's World Cup 2026 campaign, create a specific media activation plan for:
 
-Moment: ${m.moment}
-Available channels: ${m.channels.join(', ')}
+Moment: ${moment}
+Available channels: ${channels.join(', ')}
 
 Provide: 1) Specific ad formats per channel, 2) Messaging themes, 3) Creative direction, 4) KPIs to track. Be tactical and specific. Markdown format.`;
     const res = await callGemini(prompt);
@@ -2764,6 +3128,14 @@ function init() {
   if (state.lightMode) {
     document.body.classList.add('light-mode');
     document.getElementById('themeToggle').textContent = '☀️';
+  }
+
+  // Restore simple mode
+  if (state.simpleMode) {
+    simpleMode = true;
+    const btn = document.getElementById('simpleToggle');
+    btn.textContent = '⚡ Simple';
+    btn.classList.add('active');
   }
 
   // Restore persona & stage
